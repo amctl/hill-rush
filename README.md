@@ -1,4 +1,4 @@
-# intial read me
+# initial read me
 
 this is our JAVA project where in we are making a 2D driving game
 
