@@ -8,3 +8,12 @@ things to consider
 - must implement OOPs
 - must implement multi-threading
 - libraries to consider FXGL and LibGDX
+
+also we'll divide the game's parts into different classes which will later be imported to create the game
+
+packages to create:
+
+- physics
+- boxes
+- environment
+- car
