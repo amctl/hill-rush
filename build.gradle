@@ -68,3 +68,15 @@ subprojects {
 }
 
 eclipse.project.name = 'HillClimbRacing' + '-parent'
+tasks.register('runTerrainChunkGeneratorTest', JavaExec) {
+    dependsOn ':core:classes'
+
+    classpath = project(':core').sourceSets.main.runtimeClasspath
+
+    mainClass.set('com.pihu.hillclimb.terrain.TerrainChunkGeneratorTest')
+}
+tasks.register('runTerrainChunkSmoothingTest', JavaExec) {
+    dependsOn ':core:classes'
+    classpath = project(':core').sourceSets.main.runtimeClasspath
+    mainClass.set('com.pihu.hillclimb.terrain.TerrainChunkSmoothingTest')
+}

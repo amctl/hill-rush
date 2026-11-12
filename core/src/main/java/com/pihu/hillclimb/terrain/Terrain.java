@@ -31,6 +31,57 @@ public class Terrain {
         generateSmoothPoints();
     }
 
+    public Terrain(
+            TerrainChunk chunk,
+            Vector2 previousNeighbour,
+            Vector2 nextNeighbour,
+            TerrainConfig config) {
+
+        if (chunk == null || config == null
+                || previousNeighbour == null
+                || nextNeighbour == null) {
+            throw new IllegalArgumentException(
+                    "Chunk, neighbours and config cannot be null");
+        }
+
+        terrainPoints = new Array<>();
+
+        // Copy the current chunk's control points
+        for (int i = 0; i < chunk.getControlPointCount(); i++) {
+            terrainPoints.add(chunk.getControlPoint(i));
+        }
+
+        // Generate smooth points using neighbouring information
+        TerrainSmoother smoother = new TerrainSmoother(
+                config.getSubdivisionsPerSegment());
+
+        smoothPoints = smoother.smooth(
+                previousNeighbour,
+                terrainPoints,
+                nextNeighbour);
+    }
+
+    public Terrain(Array<Vector2> generatedPoints) {
+
+        if (generatedPoints == null || generatedPoints.size < 2) {
+            throw new IllegalArgumentException(
+                    "Terrain requires at least 2 points");
+        }
+
+        terrainPoints = new Array<>();
+
+        // Copy generated control points
+        for (Vector2 point : generatedPoints) {
+            terrainPoints.add(new Vector2(point));
+        }
+
+        // Initialize smooth points
+        smoothPoints = new Array<>();
+
+        // Generate smooth terrain
+        generateSmoothPoints();
+    }
+
     // Generate smooth points using Catmull-Rom
     private void generateSmoothPoints() {
 
