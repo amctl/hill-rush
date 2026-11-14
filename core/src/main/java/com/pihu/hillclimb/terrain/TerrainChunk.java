@@ -7,12 +7,20 @@ import com.badlogic.gdx.utils.Array;
 public class TerrainChunk {
 
     private final int chunkIndex;
-
     private final Array<Vector2> controlPoints;
+    private final TerrainPattern pattern;
 
     public TerrainChunk(
             int chunkIndex,
             Array<Vector2> controlPoints) {
+
+        this(chunkIndex, controlPoints, TerrainPattern.ROLLING_HILLS);
+    }
+
+    public TerrainChunk(
+            int chunkIndex,
+            Array<Vector2> controlPoints,
+            TerrainPattern pattern) {
 
         if (chunkIndex < 0) {
             throw new IllegalArgumentException(
@@ -21,37 +29,41 @@ public class TerrainChunk {
 
         if (controlPoints == null || controlPoints.size < 2) {
             throw new IllegalArgumentException(
-                    "A chunk requires at least 2 control points");
+                    "A chunk must contain at least two control points");
+        }
+
+        if (pattern == null) {
+            throw new IllegalArgumentException(
+                    "Terrain pattern cannot be null");
         }
 
         this.chunkIndex = chunkIndex;
-
-        // Create our own copy of the supplied points
+        this.pattern = pattern;
         this.controlPoints = new Array<>();
 
-        for (int i = 0; i < controlPoints.size; i++) {
+        float previousX = Float.NEGATIVE_INFINITY;
 
-            Vector2 point = controlPoints.get(i);
+        for (Vector2 point : controlPoints) {
 
             if (point == null
                     || !Float.isFinite(point.x)
-                    || !Float.isFinite(point.y)) {
+                    || !Float.isFinite(point.y)
+                    || point.x <= previousX) {
                 throw new IllegalArgumentException(
-                        "Control points must have finite coordinates");
-            }
-
-            if (i > 0 &&
-                    point.x <= controlPoints.get(i - 1).x) {
-                throw new IllegalArgumentException(
-                        "Control point X coordinates must increase");
+                        "Control points must be finite and have increasing X coordinates");
             }
 
             this.controlPoints.add(new Vector2(point));
+            previousX = point.x;
         }
     }
 
     public int getChunkIndex() {
         return chunkIndex;
+    }
+
+    public TerrainPattern getPattern() {
+        return pattern;
     }
 
     public int getControlPointCount() {

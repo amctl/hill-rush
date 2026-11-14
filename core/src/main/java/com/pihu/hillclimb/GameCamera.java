@@ -2,6 +2,8 @@
 package com.pihu.hillclimb;
 
 import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Vector2;
 
 public class GameCamera {
 
@@ -27,6 +29,35 @@ public class GameCamera {
     public void move(float deltaX, float deltaY) {
 
         camera.position.add(deltaX, deltaY, 0);
+
+        camera.update();
+    }
+
+    public void follow(Vector2 targetPosition, float deltaTime) {
+
+        // Keep the target towards the left side of the screen.
+        float horizontalOffset = camera.viewportWidth * 0.15f;
+
+        // Keep some vertical space below the target.
+        float verticalOffset = 100f;
+
+        float targetCameraX = targetPosition.x + horizontalOffset;
+        float targetCameraY = targetPosition.y + verticalOffset;
+
+        // Camera smoothing.
+        float smoothing = 4f;
+
+        float alpha = 1f - (float) Math.exp(-smoothing * deltaTime);
+
+        camera.position.x = MathUtils.lerp(
+                camera.position.x,
+                targetCameraX,
+                alpha);
+
+        camera.position.y = MathUtils.lerp(
+                camera.position.y,
+                targetCameraY,
+                alpha);
 
         camera.update();
     }

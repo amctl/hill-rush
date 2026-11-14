@@ -9,6 +9,7 @@ import com.pihu.hillclimb.terrain.TerrainConfig;
 import com.pihu.hillclimb.terrain.TerrainWorld;
 import com.pihu.hillclimb.terrain.TerrainWorldManager;
 import com.pihu.hillclimb.terrain.Terrain;
+import com.pihu.hillclimb.rendering.EnvironmentRenderer;
 import com.pihu.hillclimb.rendering.TerrainRenderer;
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
@@ -28,6 +29,8 @@ public class HillClimbGame extends ApplicationAdapter {
         private boolean showDebugPoints = true;
         private GameCamera gameCamera;
         private TerrainWorldManager terrainWorldManager;
+        private Vector2 testTarget = new Vector2(400f, 150f);
+        private EnvironmentRenderer environmentRenderer;
 
         @Override
         public void create() {
@@ -46,7 +49,9 @@ public class HillClimbGame extends ApplicationAdapter {
                                 12345L,
                                 5,
                                 35f,
-                                100f);
+                                100f,
+                                25f,
+                                0.001f);
 
                 // Generate three consecutive chunks
                 TerrainChunkGenerator chunkGenerator = new TerrainChunkGenerator(config);
@@ -116,7 +121,7 @@ public class HillClimbGame extends ApplicationAdapter {
 
                 // Initialize renderer with all three chunks
                 // Combine all smoothed chunks into one world
-                terrainWorld = new TerrainWorld(terrains);
+                terrainWorld = new TerrainWorld(terrains, config);
                 Array<TerrainChunk> initialChunks = new Array<>();
 
                 initialChunks.add(chunk0);
@@ -163,54 +168,51 @@ public class HillClimbGame extends ApplicationAdapter {
                                 terrainWorld,
                                 shapeRenderer,
                                 gameCamera.getCamera());
+                environmentRenderer = new EnvironmentRenderer(
+                                shapeRenderer,
+                                gameCamera.getCamera());
+
         }
 
         @Override
         public void render() {
 
-                ScreenUtils.clear(0.15f, 0.15f, 0.2f, 1f);
                 float deltaTime = Gdx.graphics.getDeltaTime();
+                float movementSpeed = 300f;
 
-                float cameraSpeed = 300f;
-
-                // Move right
                 if (Gdx.input.isKeyPressed(com.badlogic.gdx.Input.Keys.RIGHT)) {
-                        gameCamera.move(cameraSpeed * deltaTime, 0);
+                        testTarget.x += movementSpeed * deltaTime;
                 }
 
-                // Move left
                 if (Gdx.input.isKeyPressed(com.badlogic.gdx.Input.Keys.LEFT)) {
-                        gameCamera.move(-cameraSpeed * deltaTime, 0);
+                        testTarget.x -= movementSpeed * deltaTime;
                 }
 
-                // Move up
                 if (Gdx.input.isKeyPressed(com.badlogic.gdx.Input.Keys.UP)) {
-                        gameCamera.move(0, cameraSpeed * deltaTime);
+                        testTarget.y += movementSpeed * deltaTime;
                 }
 
-                // Move down
                 if (Gdx.input.isKeyPressed(com.badlogic.gdx.Input.Keys.DOWN)) {
-                        gameCamera.move(0, -cameraSpeed * deltaTime);
+                        testTarget.y -= movementSpeed * deltaTime;
                 }
-                // Automatically generate terrain ahead of the camera.
-                terrainWorldManager.updateTerrain(
-                                gameCamera.getCamera().position.x,
-                                gameCamera.getCamera().viewportWidth);
-                // Check whether D key was pressed
-                if (Gdx.input.isKeyJustPressed(
-                                com.badlogic.gdx.Input.Keys.D)) {
 
+                if (Gdx.input.isKeyJustPressed(com.badlogic.gdx.Input.Keys.D)) {
                         showDebugPoints = !showDebugPoints;
                 }
 
-                // Always render the terrain
+                ScreenUtils.clear(0.42f, 0.72f, 0.94f, 1f);
+
+                gameCamera.follow(testTarget, deltaTime);
+
+                terrainWorldManager.updateTerrain(
+                                gameCamera.getCamera().position.x,
+                                gameCamera.getCamera().viewportWidth);
+
+                environmentRenderer.render();
                 terrainRenderer.render();
 
-                // Render debug points only when enabled
                 if (showDebugPoints) {
                         terrainRenderer.renderDebugPoints();
-                }
-                if (showDebugPoints) {
                         terrainRenderer.renderChunkBoundaries(500f, 1000f);
                 }
         }
