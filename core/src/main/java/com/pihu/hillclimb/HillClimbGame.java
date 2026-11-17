@@ -9,7 +9,9 @@ import com.pihu.hillclimb.terrain.TerrainConfig;
 import com.pihu.hillclimb.terrain.TerrainWorld;
 import com.pihu.hillclimb.terrain.TerrainWorldManager;
 import com.pihu.hillclimb.terrain.Terrain;
+import com.pihu.hillclimb.car.Car;
 import com.pihu.hillclimb.rendering.EnvironmentRenderer;
+import com.pihu.hillclimb.rendering.CarRenderer;
 import com.pihu.hillclimb.rendering.TerrainRenderer;
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
@@ -29,7 +31,8 @@ public class HillClimbGame extends ApplicationAdapter {
         private boolean showDebugPoints = true;
         private GameCamera gameCamera;
         private TerrainWorldManager terrainWorldManager;
-        private Vector2 testTarget = new Vector2(400f, 150f);
+        private Car car;
+        private CarRenderer carRenderer;
         private EnvironmentRenderer environmentRenderer;
 
         @Override
@@ -171,6 +174,10 @@ public class HillClimbGame extends ApplicationAdapter {
                 environmentRenderer = new EnvironmentRenderer(
                                 shapeRenderer,
                                 gameCamera.getCamera());
+                car = new Car(100f, terrainWorld);
+                carRenderer = new CarRenderer(
+                                shapeRenderer,
+                                gameCamera.getCamera());
 
         }
 
@@ -178,23 +185,11 @@ public class HillClimbGame extends ApplicationAdapter {
         public void render() {
 
                 float deltaTime = Gdx.graphics.getDeltaTime();
-                float movementSpeed = 300f;
-
-                if (Gdx.input.isKeyPressed(com.badlogic.gdx.Input.Keys.RIGHT)) {
-                        testTarget.x += movementSpeed * deltaTime;
-                }
-
-                if (Gdx.input.isKeyPressed(com.badlogic.gdx.Input.Keys.LEFT)) {
-                        testTarget.x -= movementSpeed * deltaTime;
-                }
-
-                if (Gdx.input.isKeyPressed(com.badlogic.gdx.Input.Keys.UP)) {
-                        testTarget.y += movementSpeed * deltaTime;
-                }
-
-                if (Gdx.input.isKeyPressed(com.badlogic.gdx.Input.Keys.DOWN)) {
-                        testTarget.y -= movementSpeed * deltaTime;
-                }
+                car.update(
+                                deltaTime,
+                                Gdx.input.isKeyPressed(com.badlogic.gdx.Input.Keys.RIGHT),
+                                Gdx.input.isKeyPressed(com.badlogic.gdx.Input.Keys.LEFT),
+                                terrainWorld);
 
                 if (Gdx.input.isKeyJustPressed(com.badlogic.gdx.Input.Keys.D)) {
                         showDebugPoints = !showDebugPoints;
@@ -202,7 +197,7 @@ public class HillClimbGame extends ApplicationAdapter {
 
                 ScreenUtils.clear(0.42f, 0.72f, 0.94f, 1f);
 
-                gameCamera.follow(testTarget, deltaTime);
+                gameCamera.follow(car.getPosition(), deltaTime);
 
                 terrainWorldManager.updateTerrain(
                                 gameCamera.getCamera().position.x,
@@ -210,6 +205,7 @@ public class HillClimbGame extends ApplicationAdapter {
 
                 environmentRenderer.render();
                 terrainRenderer.render();
+                carRenderer.render(car);
 
                 if (showDebugPoints) {
                         terrainRenderer.renderDebugPoints();
