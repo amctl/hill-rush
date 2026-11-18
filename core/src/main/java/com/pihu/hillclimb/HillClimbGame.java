@@ -19,6 +19,7 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.utils.ScreenUtils;
+import com.pihu.hillclimb.physics.GamePhysics;
 
 public class HillClimbGame extends ApplicationAdapter {
 
@@ -34,6 +35,8 @@ public class HillClimbGame extends ApplicationAdapter {
         private Car car;
         private CarRenderer carRenderer;
         private EnvironmentRenderer environmentRenderer;
+        private GamePhysics physics;
+        private int terrainFixtureChunkCount;
 
         @Override
         public void create() {
@@ -42,6 +45,7 @@ public class HillClimbGame extends ApplicationAdapter {
                 image = new Texture("libgdx.png");
                 shapeRenderer = new ShapeRenderer();
                 gameCamera = new GameCamera(800f, 450f);
+                physics = new GamePhysics();
 
                 // Position the camera at the centre of our initial view.
                 gameCamera.update(400f, 225f);
@@ -174,7 +178,9 @@ public class HillClimbGame extends ApplicationAdapter {
                 environmentRenderer = new EnvironmentRenderer(
                                 shapeRenderer,
                                 gameCamera.getCamera());
-                car = new Car(100f, terrainWorld);
+                physics.syncTerrain(terrainWorld);
+                terrainFixtureChunkCount = terrainWorldManager.getGeneratedChunkCount();
+                car = new Car(100f, terrainWorld, physics.getWorld());
                 carRenderer = new CarRenderer(
                                 shapeRenderer,
                                 gameCamera.getCamera());
@@ -186,10 +192,9 @@ public class HillClimbGame extends ApplicationAdapter {
 
                 float deltaTime = Gdx.graphics.getDeltaTime();
                 car.update(
-                                deltaTime,
                                 Gdx.input.isKeyPressed(com.badlogic.gdx.Input.Keys.RIGHT),
-                                Gdx.input.isKeyPressed(com.badlogic.gdx.Input.Keys.LEFT),
-                                terrainWorld);
+                                Gdx.input.isKeyPressed(com.badlogic.gdx.Input.Keys.LEFT));
+                physics.step(deltaTime);
 
                 if (Gdx.input.isKeyJustPressed(com.badlogic.gdx.Input.Keys.D)) {
                         showDebugPoints = !showDebugPoints;
@@ -202,6 +207,10 @@ public class HillClimbGame extends ApplicationAdapter {
                 terrainWorldManager.updateTerrain(
                                 gameCamera.getCamera().position.x,
                                 gameCamera.getCamera().viewportWidth);
+                if (terrainFixtureChunkCount != terrainWorldManager.getGeneratedChunkCount()) {
+                        physics.syncTerrain(terrainWorld);
+                        terrainFixtureChunkCount = terrainWorldManager.getGeneratedChunkCount();
+                }
 
                 environmentRenderer.render();
                 terrainRenderer.render();
@@ -219,5 +228,6 @@ public class HillClimbGame extends ApplicationAdapter {
                 batch.dispose();
                 image.dispose();
                 shapeRenderer.dispose();
+                physics.dispose();
         }
 }

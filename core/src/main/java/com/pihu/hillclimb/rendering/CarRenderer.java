@@ -23,6 +23,8 @@ public class CarRenderer {
 
     public void render(Car car) {
         Vector2 position = car.getPosition();
+        Vector2 frontWheel = car.getFrontWheelPosition();
+        Vector2 rearWheel = car.getRearWheelPosition();
         float bodyWidth = 64f;
         float bodyHeight = 24f;
         float wheelRadius = 14f;
@@ -31,13 +33,13 @@ public class CarRenderer {
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
 
         shapeRenderer.setColor(Color.DARK_GRAY);
-        shapeRenderer.circle(position.x - 20f, position.y, wheelRadius);
-        shapeRenderer.circle(position.x + 20f, position.y, wheelRadius);
+        shapeRenderer.circle(frontWheel.x, frontWheel.y, wheelRadius);
+        shapeRenderer.circle(rearWheel.x, rearWheel.y, wheelRadius);
 
         shapeRenderer.setColor(Color.RED);
         shapeRenderer.rect(
                 position.x - bodyWidth / 2f,
-                position.y + wheelRadius - 4f,
+                position.y - bodyHeight / 2f,
                 bodyWidth / 2f,
                 bodyHeight / 2f,
                 bodyWidth,
