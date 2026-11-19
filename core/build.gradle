@@ -5,6 +5,8 @@ dependencies {
   api "com.badlogicgames.gdx:gdx-box2d:$gdxVersion"
   api "com.badlogicgames.gdx:gdx:$gdxVersion"
 
+  implementation files('../lib/mysql-connector-j-26.10.0.jar')
+
   if(enableGraalNative == 'true') {
     implementation "io.github.berstanio:gdx-svmhelper-annotations:$graalHelperVersion"
   }
@@ -12,4 +14,11 @@ dependencies {
 
 jar {
   duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+tasks.register('runDatabaseTest', JavaExec) {
+    group = 'application'
+    description = 'Tests the MySQL JDBC connection'
+
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.pihu.hillclimb.database.DatabaseTest'
 }
