@@ -7,31 +7,89 @@ import com.badlogic.gdx.utils.Array;
 
 public class Terrain {
 
-    // Original terrain control points
-    private Array<Vector2> terrainPoints;
+    private final Array<Vector2> terrainPoints;
+    private final Array<Vector2> smoothPoints;
+    private final TerrainPattern pattern;
 
-    // Generated smooth terrain points
-    private Array<Vector2> smoothPoints;
-
-    // Constructor
     public Terrain() {
 
         terrainPoints = new Array<>();
-
-        terrainPoints.add(new Vector2(100, 100)); // P0
-        terrainPoints.add(new Vector2(200, 180)); // P1
-        terrainPoints.add(new Vector2(300, 250)); // P2
-        terrainPoints.add(new Vector2(400, 170)); // P3
-        terrainPoints.add(new Vector2(500, 120)); // P4
-
-        // Initialize smooth points
         smoothPoints = new Array<>();
+        pattern = TerrainPattern.ROLLING_HILLS;
 
-        // Generate smooth terrain
+        terrainPoints.add(new Vector2(100, 100));
+        terrainPoints.add(new Vector2(200, 180));
+        terrainPoints.add(new Vector2(300, 250));
+        terrainPoints.add(new Vector2(400, 170));
+        terrainPoints.add(new Vector2(500, 120));
+
         generateSmoothPoints();
     }
 
-    // Generate smooth points using Catmull-Rom
+    public Terrain(
+            TerrainChunk chunk,
+            Vector2 previousNeighbour,
+            Vector2 nextNeighbour,
+            TerrainConfig config) {
+
+        if (chunk == null || config == null
+                || previousNeighbour == null
+                || nextNeighbour == null) {
+            throw new IllegalArgumentException(
+                    "Chunk, neighbours and config are required");
+        }
+
+        terrainPoints = new Array<>();
+        smoothPoints = new Array<>();
+        pattern = chunk.getPattern();
+
+        for (int i = 0; i < chunk.getControlPointCount(); i++) {
+            terrainPoints.add(chunk.getControlPoint(i));
+        }
+
+        TerrainSmoother smoother = new TerrainSmoother(
+                config.getSubdivisionsPerSegment());
+
+        Array<Vector2> generated = smoother.smooth(
+                previousNeighbour,
+                terrainPoints,
+                nextNeighbour);
+
+        for (Vector2 point : generated) {
+            smoothPoints.add(new Vector2(point));
+        }
+    }
+
+    public Terrain(Array<Vector2> generatedPoints) {
+        this(generatedPoints, TerrainPattern.ROLLING_HILLS);
+    }
+
+    public Terrain(
+            Array<Vector2> generatedPoints,
+            TerrainPattern pattern) {
+
+        if (generatedPoints == null || generatedPoints.size < 2
+                || pattern == null) {
+            throw new IllegalArgumentException(
+                    "Valid points and pattern are required");
+        }
+
+        terrainPoints = new Array<>();
+        smoothPoints = new Array<>();
+        this.pattern = pattern;
+
+        for (Vector2 point : generatedPoints) {
+            if (point == null) {
+                throw new IllegalArgumentException(
+                        "Terrain points cannot contain null values");
+            }
+
+            terrainPoints.add(new Vector2(point));
+        }
+
+        generateSmoothPoints();
+    }
+
     private void generateSmoothPoints() {
 
         int subdivisions = 20;
@@ -48,61 +106,61 @@ public class Terrain {
 
                 float t = step / (float) subdivisions;
 
-                Vector2 point = catmullRom(p0, p1, p2, p3, t);
-
-                smoothPoints.add(point);
+                smoothPoints.add(catmullRom(p0, p1, p2, p3, t));
             }
         }
 
-        // Add final endpoint
         smoothPoints.add(new Vector2(terrainPoints.peek()));
     }
 
-    // Catmull-Rom interpolation
     private Vector2 catmullRom(
             Vector2 p0,
             Vector2 p1,
             Vector2 p2,
             Vector2 p3,
+
             float t) {
 
         float t2 = t * t;
         float t3 = t2 * t;
 
-        float x = 0.5f * (2 * p1.x
+        float x = 0.5f * (2f * p1.x
                 + (-p0.x + p2.x) * t
-                + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2
-                + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3);
+                + (2f * p0.x - 5f * p1.x
+                        + 4f * p2.x - p3.x) * t2
+                + (-p0.x + 3f * p1.x
+                        - 3f * p2.x + p3.x) * t3);
 
-        float y = 0.5f * (2 * p1.y
+        float y = 0.5f * (2f * p1.y
                 + (-p0.y + p2.y) * t
-                + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2
-                + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3);
+                + (2f * p0.y - 5f * p1.y
+                        + 4f * p2.y - p3.y) * t2
+                + (-p0.y + 3f * p1.y
+                        - 3f * p2.y + p3.y) * t3);
 
         return new Vector2(x, y);
     }
 
-    // Get original terrain point count
+    public TerrainPattern getPattern() {
+        return pattern;
+    }
+
     public int getPointCount() {
         return terrainPoints.size;
     }
 
-    // Get original terrain point
     public Vector2 getPoint(int index) {
-        return terrainPoints.get(index);
+        return new Vector2(terrainPoints.get(index));
     }
 
-    // Get smooth terrain point count
     public int getSmoothPointCount() {
         return smoothPoints.size;
     }
 
-    // Get smooth terrain point
     public Vector2 getSmoothPoint(int index) {
-        return smoothPoints.get(index);
+        return new Vector2(smoothPoints.get(index));
     }
 
-    // Calculate terrain height using smooth points
     public float getTerrainHeight(float x) {
 
         if (smoothPoints.size < 2) {
@@ -135,7 +193,6 @@ public class Terrain {
                 "Could not find terrain segment for x = " + x);
     }
 
-    // Calculate terrain slope
     public float getTerrainSlope(float x) {
 
         if (smoothPoints.size < 2) {
@@ -149,25 +206,17 @@ public class Terrain {
             Vector2 next = smoothPoints.get(i + 1);
 
             if (x >= current.x && x <= next.x) {
-
-                float deltaX = next.x - current.x;
-                float deltaY = next.y - current.y;
-
-                return deltaY / deltaX;
+                return (next.y - current.y) / (next.x - current.x);
             }
         }
 
-        // Use first or last segment outside terrain range
         Vector2 current;
         Vector2 next;
 
         if (x < smoothPoints.first().x) {
-
             current = smoothPoints.get(0);
             next = smoothPoints.get(1);
-
         } else {
-
             current = smoothPoints.get(smoothPoints.size - 2);
             next = smoothPoints.peek();
         }
@@ -175,7 +224,6 @@ public class Terrain {
         return (next.y - current.y) / (next.x - current.x);
     }
 
-    // Calculate terrain angle in degrees
     public float getTerrainAngle(float x) {
 
         float slope = getTerrainSlope(x);
