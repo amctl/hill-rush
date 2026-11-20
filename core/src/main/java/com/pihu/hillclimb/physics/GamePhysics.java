@@ -42,12 +42,13 @@ public final class GamePhysics {
         }
 
         int count = terrain.getPointCount();
-        Vector2[] vertices = new Vector2[count];
+        float[] vertices = new float[count * 2];
         // ChainShape collides on its right-hand side. Reverse the rising-X
         // terrain order so the front face points up, toward the vehicle.
         for (int i = 0; i < count; i++) {
-            Vector2 point = terrain.getPoint(count - 1 - i);
-            vertices[i] = new Vector2(point.x / PIXELS_PER_METER, point.y / PIXELS_PER_METER);
+            int pointIndex = count - 1 - i;
+            vertices[i * 2] = terrain.getPointX(pointIndex) / PIXELS_PER_METER;
+            vertices[i * 2 + 1] = terrain.getPointY(pointIndex) / PIXELS_PER_METER;
         }
 
         BodyDef bodyDef = new BodyDef();

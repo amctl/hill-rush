@@ -1,111 +1,31 @@
 # Hill Rush
 
-A 2D side-scrolling hill-climbing game built using **Java and LibGDX**. The project aims to develop a physics-based driving experience with procedurally generated terrain, vehicle mechanics, obstacles, and an interactive game world.
+A 2D hill-climbing game prototype built with Java 21, LibGDX 1.14.2, and Box2D. The desktop launcher uses LWJGL3.
 
-## Tech Stack
-
-- **Java 21** – Core programming language
-- **LibGDX 1.14.2** – Game development framework
-- **Gradle 9.8.0** – Build automation
-- **LWJGL3** – Desktop application backend
-- **Box2D** – Planned physics and collision engine
-
-## Getting Started
-
-### Prerequisites
-
-- JDK 21
-- Git
-- VS Code or IntelliJ IDEA
-
-### Clone the Repository
+## Run
 
 ```bash
-git clone https://github.com/amctl/hill-rush.git
-cd hill-rush
+./gradlew lwjgl3:run
 ```
 
-### Build the Project
-
-**Windows (PowerShell):**
-
-```powershell
-.\gradlew.bat build
-```
-
-**Linux/macOS:**
+Build the desktop project with:
 
 ```bash
 ./gradlew build
 ```
 
-### Run the Game
+## Controls
 
-```powershell
-.\gradlew.bat lwjgl3:run
-```
+- **Right arrow:** accelerate
+- **Left arrow:** reverse
+- **D:** show or hide terrain debug points
 
-## Project Architecture
+## Code layout
 
-The game is designed using object-oriented programming principles and a modular package structure.
+- `core/.../terrain`: seeded terrain generation, Catmull–Rom smoothing, world queries, and chunk streaming
+- `core/.../physics`: Box2D world, fixed-step simulation, and terrain collision fixture
+- `core/.../car`: chassis, suspension, wheel motors, and vehicle state
+- `core/.../rendering`: terrain, car, and parallax environment drawing
+- `lwjgl3`: desktop application launcher
 
-| Module | Responsibility |
-|---|---|
-| `terrain` | Terrain generation and mathematical calculations |
-| `rendering` | Drawing terrain and game objects |
-| `physics` | Vehicle physics and collision handling |
-| `car` | Vehicle movement and controls |
-| `environment` | World elements and background |
-| `obstacles` | Objects and challenges in the game |
-
-The architecture will evolve as development progresses.
-
-## Current Implementation
-
-**Development Phase: Terrain & World Engineering**
-
-Currently implemented:
-
-- Terrain control points
-- Catmull-Rom spline interpolation
-- Smooth terrain generation
-- Filled terrain rendering using triangles
-- Terrain height, slope, and angle calculations
-
-## Upcoming Milestones
-
-- Vehicle model and movement
-- Physics and collision detection using Box2D
-- Camera following the vehicle
-- Procedural terrain generation
-- Obstacles and environmental elements
-- Game mechanics and user interface
-
-## Development Guidelines
-
-- Follow object-oriented programming principles.
-- Keep classes modular and responsibilities separate.
-- Use meaningful names and maintain readable code.
-- Avoid unnecessary dependencies.
-- Use multithreading where it provides a genuine performance benefit.
-
-## Contributing
-
-1. Create a feature branch.
-2. Make your changes.
-3. Test your implementation.
-4. Commit with a meaningful message.
-5. Push your branch and open a pull request.
-
-Example:
-
-```bash
-git checkout -b feature/your-feature-name
-git add .
-git commit -m "feat: describe your changes"
-git push -u origin feature/your-feature-name
-```
-
----
-
-**Built with Java and LibGDX.**
+The current build uses shape-based placeholder art. Fuel, collectibles, vehicle upgrades, menus, and game-over flow have not been implemented yet.

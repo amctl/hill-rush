@@ -15,18 +15,13 @@ import com.pihu.hillclimb.rendering.CarRenderer;
 import com.pihu.hillclimb.rendering.TerrainRenderer;
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.pihu.hillclimb.physics.GamePhysics;
 
 public class HillClimbGame extends ApplicationAdapter {
 
-        private Array<Terrain> terrains;
         private TerrainRenderer terrainRenderer;
-        private SpriteBatch batch;
-        private Texture image;
         private ShapeRenderer shapeRenderer;
         private TerrainWorld terrainWorld;
         private boolean showDebugPoints = true;
@@ -37,12 +32,11 @@ public class HillClimbGame extends ApplicationAdapter {
         private EnvironmentRenderer environmentRenderer;
         private GamePhysics physics;
         private int terrainFixtureChunkCount;
+        private final Vector2 carPosition = new Vector2();
 
         @Override
         public void create() {
 
-                batch = new SpriteBatch();
-                image = new Texture("libgdx.png");
                 shapeRenderer = new ShapeRenderer();
                 gameCamera = new GameCamera(800f, 450f);
                 physics = new GamePhysics();
@@ -107,24 +101,10 @@ public class HillClimbGame extends ApplicationAdapter {
                                 nextNeighbour2,
                                 config);
 
-                // Store all terrain sections
-                terrains = new Array<>();
+                Array<Terrain> terrains = new Array<>();
                 terrains.add(terrain0);
                 terrains.add(terrain1);
                 terrains.add(terrain2);
-
-                // Log terrain information
-                Gdx.app.log("Terrain", "Generated chunks: " + terrains.size);
-
-                for (int i = 0; i < terrains.size; i++) {
-
-                        Terrain current = terrains.get(i);
-
-                        Gdx.app.log("Terrain",
-                                        "Chunk " + i
-                                                        + " | Control points: " + current.getPointCount()
-                                                        + " | Smooth points: " + current.getSmoothPointCount());
-                }
 
                 // Initialize renderer with all three chunks
                 // Combine all smoothed chunks into one world
@@ -141,35 +121,6 @@ public class HillClimbGame extends ApplicationAdapter {
                                 initialChunks,
                                 terrains,
                                 terrainWorld);
-                Gdx.app.log("TerrainWorld",
-                                "Height at X = 250: " + terrainWorld.getHeightAt(250f));
-
-                Gdx.app.log("TerrainWorld",
-                                "Height at X = 750: " + terrainWorld.getHeightAt(750f));
-
-                Gdx.app.log("TerrainWorld",
-                                "Height at X = 1250: " + terrainWorld.getHeightAt(1250f));
-                Gdx.app.log("SLOPE TEST",
-                                "Slope at X = 250: " + terrainWorld.getSlopeAt(250f));
-
-                Gdx.app.log("SLOPE TEST",
-                                "Slope at X = 750: " + terrainWorld.getSlopeAt(750f));
-
-                Gdx.app.log("ANGLE TEST",
-                                "Angle at X = 250: " + terrainWorld.getAngleAt(250f));
-
-                Gdx.app.log("ANGLE TEST",
-                                "Angle at X = 750: " + terrainWorld.getAngleAt(750f));
-                // Display world information
-                Gdx.app.log("TerrainWorld",
-                                "Total world points: " + terrainWorld.getPointCount());
-
-                Gdx.app.log("TerrainWorld",
-                                "World start X: " + terrainWorld.getStartX());
-
-                Gdx.app.log("TerrainWorld",
-                                "World end X: " + terrainWorld.getEndX());
-
                 // Initialize renderer using unified world
                 terrainRenderer = new TerrainRenderer(
                                 terrainWorld,
@@ -202,7 +153,8 @@ public class HillClimbGame extends ApplicationAdapter {
 
                 ScreenUtils.clear(0.42f, 0.72f, 0.94f, 1f);
 
-                gameCamera.follow(car.getPosition(), deltaTime);
+                car.getPosition(carPosition);
+                gameCamera.follow(carPosition, deltaTime);
 
                 terrainWorldManager.updateTerrain(
                                 gameCamera.getCamera().position.x,
@@ -225,8 +177,6 @@ public class HillClimbGame extends ApplicationAdapter {
         @Override
         public void dispose() {
 
-                batch.dispose();
-                image.dispose();
                 shapeRenderer.dispose();
                 physics.dispose();
         }
