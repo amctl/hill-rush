@@ -104,15 +104,41 @@ public final class Car {
     }
 
     public Vector2 getPosition() {
-        return chassis.getPosition().cpy().scl(GamePhysics.PIXELS_PER_METER);
+        Vector2 position = new Vector2();
+        getPosition(position);
+        return position;
+    }
+
+    public void getPosition(Vector2 out) {
+        out.set(chassis.getPosition()).scl(GamePhysics.PIXELS_PER_METER);
     }
 
     public Vector2 getFrontWheelPosition() {
-        return frontWheel.getPosition().cpy().scl(GamePhysics.PIXELS_PER_METER);
+        Vector2 position = new Vector2();
+        getFrontWheelPosition(position);
+        return position;
+    }
+
+    public void getFrontWheelPosition(Vector2 out) {
+        out.set(frontWheel.getPosition()).scl(GamePhysics.PIXELS_PER_METER);
     }
 
     public Vector2 getRearWheelPosition() {
-        return rearWheel.getPosition().cpy().scl(GamePhysics.PIXELS_PER_METER);
+        Vector2 position = new Vector2();
+        getRearWheelPosition(position);
+        return position;
+    }
+
+    public void getRearWheelPosition(Vector2 out) {
+        out.set(rearWheel.getPosition()).scl(GamePhysics.PIXELS_PER_METER);
+    }
+
+    public float getFrontWheelAngle() {
+        return (float) Math.toDegrees(frontWheel.getAngle());
+    }
+
+    public float getRearWheelAngle() {
+        return (float) Math.toDegrees(rearWheel.getAngle());
     }
 
     /** Angle in degrees, matching ShapeRenderer's rotation argument. */

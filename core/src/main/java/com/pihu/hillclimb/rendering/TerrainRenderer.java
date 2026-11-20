@@ -78,8 +78,8 @@ public class TerrainRenderer {
 
                 for (int i = startIndex; i <= endIndex; i++) {
 
-                        currentPoint.set(world.getPoint(i));
-                        nextPoint.set(world.getPoint(i + 1));
+                        world.getPoint(i, currentPoint);
+                        world.getPoint(i + 1, nextPoint);
 
                         shapeRenderer.triangle(
                                         currentPoint.x, currentPoint.y,
@@ -96,8 +96,8 @@ public class TerrainRenderer {
 
                 for (int i = startIndex; i <= endIndex; i++) {
 
-                        currentPoint.set(world.getPoint(i));
-                        nextPoint.set(world.getPoint(i + 1));
+                        world.getPoint(i, currentPoint);
+                        world.getPoint(i + 1, nextPoint);
 
                         shapeRenderer.triangle(
                                         currentPoint.x, currentPoint.y - GRASS_DEPTH,
@@ -142,9 +142,7 @@ public class TerrainRenderer {
                 while (low < high) {
 
                         int middle = (low + high) >>> 1;
-                        Vector2 point = world.getPoint(middle);
-
-                        if (point.x < x) {
+                        if (world.getPointX(middle) < x) {
                                 low = middle + 1;
                         } else {
                                 high = middle;
@@ -178,11 +176,9 @@ public class TerrainRenderer {
 
                 for (int i = startIndex; i <= endIndex; i++) {
 
-                        Vector2 point = world.getPoint(i);
-
                         shapeRenderer.circle(
-                                        point.x,
-                                        point.y,
+                                        world.getPointX(i),
+                                        world.getPointY(i),
                                         3f);
                 }
 
