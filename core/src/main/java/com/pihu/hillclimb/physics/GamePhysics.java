@@ -9,7 +9,9 @@ import com.badlogic.gdx.physics.box2d.FixtureDef;
 import com.badlogic.gdx.physics.box2d.World;
 import com.pihu.hillclimb.terrain.TerrainWorld;
 
-/** Box2D simulation and the static collision surface for the generated track. */
+/**
+ * Box2D simulation and the static collision surface for the generated track.
+ */
 public final class GamePhysics {
     public static final float PIXELS_PER_METER = 30f;
     private static final float TIME_STEP = 1f / 60f;
