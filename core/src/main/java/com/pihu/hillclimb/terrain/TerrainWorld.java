@@ -6,6 +6,8 @@ import com.badlogic.gdx.utils.Array;
 
 public class TerrainWorld {
 
+    private static final int MAX_CURVATURE_PASSES = 4096;
+
     private final Array<Vector2> worldPoints;
     private final Array<TerrainPattern> segmentPatterns;
     private final float maxCurvature;
@@ -72,19 +74,24 @@ public class TerrainWorld {
             return;
         }
 
-        for (int pass = 0; pass < 4096; pass++) {
+        for (int pass = 0; pass < MAX_CURVATURE_PASSES; pass++) {
+            boolean changed = false;
 
             for (int i = 1; i < worldPoints.size - 1; i++) {
-                limitPoint(i);
+                changed |= limitPoint(i);
             }
 
             for (int i = worldPoints.size - 2; i > 0; i--) {
-                limitPoint(i);
+                changed |= limitPoint(i);
+            }
+
+            if (!changed) {
+                break;
             }
         }
     }
 
-    private void limitPoint(int index) {
+    private boolean limitPoint(int index) {
 
         Vector2 previous = worldPoints.get(index - 1);
         Vector2 current = worldPoints.get(index);
@@ -106,7 +113,7 @@ public class TerrainWorld {
         float curvature = Math.abs(slope2 - slope1) / averageSpacing;
 
         if (curvature <= maxCurvature) {
-            return;
+            return false;
         }
 
         float targetDifference = Math.signum(slope2 - slope1)
@@ -115,7 +122,11 @@ public class TerrainWorld {
         float correctedY = (next.y / dx2 + previous.y / dx1 - targetDifference)
                 / (1f / dx1 + 1f / dx2);
 
+        if (current.y == correctedY) {
+            return false;
+        }
         current.y = correctedY;
+        return true;
     }
 
     public int getPointCount() {
@@ -126,27 +137,30 @@ public class TerrainWorld {
         return new Vector2(worldPoints.get(index));
     }
 
+    public void getPoint(int index, Vector2 out) {
+        out.set(worldPoints.get(index));
+    }
+
+    public float getPointX(int index) {
+        return worldPoints.get(index).x;
+    }
+
+    public float getPointY(int index) {
+        return worldPoints.get(index).y;
+    }
+
     public TerrainPattern getPatternForSegment(int index) {
         return segmentPatterns.get(index);
     }
 
     public TerrainPattern getPatternAt(float x) {
-
-        for (int i = 0; i < worldPoints.size - 1; i++) {
-
-            Vector2 current = worldPoints.get(i);
-            Vector2 next = worldPoints.get(i + 1);
-
-            if (x >= current.x && x <= next.x) {
-                return segmentPatterns.get(i);
-            }
-        }
-
         if (x < worldPoints.first().x) {
             return segmentPatterns.first();
         }
-
-        return segmentPatterns.peek();
+        if (x >= worldPoints.peek().x) {
+            return segmentPatterns.peek();
+        }
+        return segmentPatterns.get(findSegment(x));
     }
 
     public float getStartX() {
@@ -172,8 +186,6 @@ public class TerrainWorld {
                     "New terrain does not connect to the existing world");
         }
 
-        Array<Vector2> newPoints = new Array<>();
-
         float previousX = previousEnd.x;
 
         for (int i = 1; i < terrain.getSmoothPointCount(); i++) {
@@ -185,12 +197,11 @@ public class TerrainWorld {
                         "New terrain X coordinates must increase");
             }
 
-            newPoints.add(new Vector2(point));
             previousX = point.x;
         }
 
-        for (Vector2 point : newPoints) {
-            worldPoints.add(point);
+        for (int i = 1; i < terrain.getSmoothPointCount(); i++) {
+            worldPoints.add(terrain.getSmoothPoint(i));
             segmentPatterns.add(terrain.getPattern());
         }
 
@@ -207,21 +218,11 @@ public class TerrainWorld {
             return worldPoints.peek().y;
         }
 
-        for (int i = 0; i < worldPoints.size - 1; i++) {
-
-            Vector2 point1 = worldPoints.get(i);
-            Vector2 point2 = worldPoints.get(i + 1);
-
-            if (x >= point1.x && x <= point2.x) {
-
-                float t = (x - point1.x) / (point2.x - point1.x);
-
-                return point1.y + t * (point2.y - point1.y);
-            }
-        }
-
-        throw new IllegalStateException(
-                "Could not find terrain segment for x = " + x);
+        int index = findSegment(x);
+        Vector2 left = worldPoints.get(index);
+        Vector2 right = worldPoints.get(index + 1);
+        float t = (x - left.x) / (right.x - left.x);
+        return left.y + t * (right.y - left.y);
     }
 
     public float getSlopeAt(float x) {
@@ -242,19 +243,24 @@ public class TerrainWorld {
             return (last.y - previous.y) / (last.x - previous.x);
         }
 
-        for (int i = 0; i < worldPoints.size - 1; i++) {
+        int index = findSegment(x);
+        Vector2 left = worldPoints.get(index);
+        Vector2 right = worldPoints.get(index + 1);
+        return (right.y - left.y) / (right.x - left.x);
+    }
 
-            Vector2 point1 = worldPoints.get(i);
-            Vector2 point2 = worldPoints.get(i + 1);
-
-            if (x >= point1.x && x <= point2.x) {
-                return (point2.y - point1.y)
-                        / (point2.x - point1.x);
+    private int findSegment(float x) {
+        int low = 0;
+        int high = worldPoints.size - 1;
+        while (low < high) {
+            int middle = (low + high) >>> 1;
+            if (worldPoints.get(middle).x < x) {
+                low = middle + 1;
+            } else {
+                high = middle;
             }
         }
-
-        throw new IllegalStateException(
-                "Could not find terrain slope for x = " + x);
+        return Math.max(0, low - 1);
     }
 
     public float getAngleAt(float x) {

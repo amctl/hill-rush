@@ -9,12 +9,11 @@ public class TerrainWorldManager {
     private final TerrainConfig config;
     private final TerrainChunkGenerator chunkGenerator;
 
+    private TerrainChunk lastChunk;
     private TerrainChunk pendingChunk;
 
     private final TerrainWorld terrainWorld;
-
-    private final Array<TerrainChunk> chunks;
-    private final Array<Terrain> terrains;
+    private int generatedChunkCount;
 
     public TerrainWorldManager(
             TerrainConfig config,
@@ -39,16 +38,11 @@ public class TerrainWorldManager {
         this.config = config;
         this.chunkGenerator = chunkGenerator;
         this.terrainWorld = terrainWorld;
-
-        this.chunks = new Array<>();
-        this.terrains = new Array<>();
-
-        this.chunks.addAll(initialChunks);
-        this.terrains.addAll(initialTerrains);
+        this.lastChunk = initialChunks.peek();
+        this.generatedChunkCount = initialChunks.size;
 
         // Generate the first pending chunk.
-        this.pendingChunk = chunkGenerator.generateNextChunk(
-                this.chunks.peek());
+        this.pendingChunk = chunkGenerator.generateNextChunk(lastChunk);
     }
 
     public void updateTerrain(float cameraX, float viewportWidth) {
@@ -74,7 +68,7 @@ public class TerrainWorldManager {
     private void generateNextTerrain() {
 
         // 1. Last completed chunk.
-        TerrainChunk previousChunk = chunks.peek();
+        TerrainChunk previousChunk = lastChunk;
 
         // 2. Chunk waiting to be smoothed.
         TerrainChunk currentChunk = pendingChunk;
@@ -100,8 +94,8 @@ public class TerrainWorldManager {
         terrainWorld.appendTerrain(newTerrain);
 
         // 8. Store completed chunk and terrain.
-        chunks.add(currentChunk);
-        terrains.add(newTerrain);
+        generatedChunkCount++;
+        lastChunk = currentChunk;
 
         // 9. Keep the lookahead chunk for the next generation.
         pendingChunk = nextChunk;
@@ -112,6 +106,6 @@ public class TerrainWorldManager {
     }
 
     public int getGeneratedChunkCount() {
-        return chunks.size;
+        return generatedChunkCount;
     }
 }
