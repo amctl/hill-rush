@@ -112,7 +112,6 @@ public final class CarRenderer {
         drawRect(35f, 5f, 5f, 4f);
         shapeRenderer.setColor(BODY_SHADE);
         drawRect(-35f, 5f, 3f, 4f);
-
     }
 
     private void drawWheel(Vector2 wheel) {
@@ -152,7 +151,8 @@ public final class CarRenderer {
         shapeRenderer.setColor(OUTLINE);
         shapeRenderer.circle(wheel.x, wheel.y, 8.3f);
 
-        // Short radial grooves give the tires a visible tread that rotates with the wheel.
+        // Short radial grooves give the tires a visible tread that rotates with the
+        // wheel.
         shapeRenderer.setColor(METAL);
         for (int i = 0; i < 12; i++) {
             float treadAngle = angle + i * 30f;
@@ -189,14 +189,14 @@ public final class CarRenderer {
     }
 
     private void drawQuad(float x1, float y1, float x2, float y2,
-                          float x3, float y3, float x4, float y4) {
+            float x3, float y3, float x4, float y4) {
         transformQuad(x1, y1, x2, y2, x3, y3, x4, y4);
         shapeRenderer.triangle(quad[0], quad[1], quad[2], quad[3], quad[4], quad[5]);
         shapeRenderer.triangle(quad[4], quad[5], quad[6], quad[7], quad[0], quad[1]);
     }
 
     private void drawQuadOutline(float x1, float y1, float x2, float y2,
-                                 float x3, float y3, float x4, float y4) {
+            float x3, float y3, float x4, float y4) {
         transformQuad(x1, y1, x2, y2, x3, y3, x4, y4);
         shapeRenderer.line(quad[0], quad[1], quad[2], quad[3]);
         shapeRenderer.line(quad[2], quad[3], quad[4], quad[5]);
@@ -205,7 +205,7 @@ public final class CarRenderer {
     }
 
     private void transformQuad(float x1, float y1, float x2, float y2,
-                               float x3, float y3, float x4, float y4) {
+            float x3, float y3, float x4, float y4) {
         transformPoint(x1, y1, 0);
         transformPoint(x2, y2, 2);
         transformPoint(x3, y3, 4);
