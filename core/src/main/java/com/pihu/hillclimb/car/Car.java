@@ -4,6 +4,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.physics.box2d.Body;
 import com.badlogic.gdx.physics.box2d.BodyDef;
 import com.badlogic.gdx.physics.box2d.CircleShape;
+import com.badlogic.gdx.physics.box2d.Contact;
 import com.badlogic.gdx.physics.box2d.FixtureDef;
 import com.badlogic.gdx.physics.box2d.PolygonShape;
 import com.badlogic.gdx.physics.box2d.World;
@@ -22,17 +23,21 @@ public final class Car {
     // rolling direction for this body ordering.
     private static final float FORWARD_MOTOR_SPEED = -24f;
     private static final float REVERSE_MOTOR_SPEED = 14f;
+    private static final float AIR_PITCH_TORQUE = 14f;
 
+    private float currentRpmRatio = 0.12f; // Idle RPM at 12%
     private final Body chassis;
     private final Body frontWheel;
     private final Body rearWheel;
     private final WheelJoint frontSuspension;
     private final WheelJoint rearSuspension;
+    private final World world;
 
     public Car(float startX, TerrainWorld terrain, World world) {
         if (!Float.isFinite(startX) || terrain == null || world == null) {
             throw new IllegalArgumentException("Start position, terrain, and Box2D world are required");
         }
+        this.world = world;
 
         float scale = GamePhysics.PIXELS_PER_METER;
         float startXInMeters = startX / scale;
@@ -84,8 +89,6 @@ public final class Car {
 
     private WheelJoint attachWheel(World world, Body wheel) {
         WheelJointDef jointDef = new WheelJointDef();
-        // Anchor at the wheel axle. This keeps the wheel centered on its
-        // suspension instead of attaching the joint to the tire's rim.
         jointDef.initialize(chassis, wheel, wheel.getPosition(), new Vector2(0f, -1f));
         jointDef.frequencyHz = 3.5f;
         jointDef.dampingRatio = 0.72f;
@@ -94,13 +97,120 @@ public final class Car {
         return (WheelJoint) world.createJoint(jointDef);
     }
 
-    /** Right accelerates; left applies reverse/braking torque. */
     public void update(boolean accelerating, boolean braking) {
         boolean powered = accelerating || braking;
         rearSuspension.enableMotor(powered);
         rearSuspension.setMaxMotorTorque(MOTOR_TORQUE);
         rearSuspension.setMotorSpeed(accelerating ? FORWARD_MOTOR_SPEED : REVERSE_MOTOR_SPEED);
         frontSuspension.enableMotor(false);
+
+        // Mid-air pitch control when both wheels leave the ground
+        if (!isAnyWheelGrounded()) {
+            if (accelerating) {
+                chassis.applyTorque(AIR_PITCH_TORQUE, true); // Pitch nose up (backflip)
+            } else if (braking) {
+                chassis.applyTorque(-AIR_PITCH_TORQUE, true); // Pitch nose down (frontflip)
+            }
+        }
+
+        updateRpm(accelerating, braking);
+    }
+
+    public boolean isAnyWheelGrounded() {
+        return isWheelGrounded(rearWheel) || isWheelGrounded(frontWheel);
+    }
+
+    public boolean isRearWheelGrounded() {
+        return isWheelGrounded(rearWheel);
+    }
+
+    private boolean isWheelGrounded(Body targetWheel) {
+        for (Contact contact : world.getContactList()) {
+            if (contact.isTouching()
+                    && (contact.getFixtureA().getBody() == targetWheel
+                            || contact.getFixtureB().getBody() == targetWheel)) {
+                Body other = contact.getFixtureA().getBody() == targetWheel
+                        ? contact.getFixtureB().getBody()
+                        : contact.getFixtureA().getBody();
+                if (other != chassis) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    public boolean isFlippedAndCrashed() {
+        float angle = getAngle() % 360f;
+        if (angle > 180f) {
+            angle -= 360f;
+        }
+        if (angle < -180f) {
+            angle += 360f;
+        }
+
+        if (Math.abs(angle) < 105f) {
+            return false;
+        }
+
+        for (Contact contact : world.getContactList()) {
+            if (contact.isTouching()
+                    && (contact.getFixtureA().getBody() == chassis
+                            || contact.getFixtureB().getBody() == chassis)) {
+                Body other = contact.getFixtureA().getBody() == chassis
+                        ? contact.getFixtureB().getBody()
+                        : contact.getFixtureA().getBody();
+                if (other != rearWheel && other != frontWheel) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    public void reset(float startX, TerrainWorld terrain) {
+        if (!Float.isFinite(startX) || terrain == null) {
+            throw new IllegalArgumentException("Valid startX and terrain are required");
+        }
+        float scale = GamePhysics.PIXELS_PER_METER;
+        float startXInMeters = startX / scale;
+        float groundY = terrain.getHeightAt(startX) / scale;
+
+        chassis.setTransform(startXInMeters, groundY + 1.14f, 0f);
+        chassis.setLinearVelocity(0f, 0f);
+        chassis.setAngularVelocity(0f);
+        chassis.setAwake(true);
+
+        rearWheel.setTransform(startXInMeters - WHEEL_OFFSET_X, groundY + WHEEL_RADIUS, 0f);
+        rearWheel.setLinearVelocity(0f, 0f);
+        rearWheel.setAngularVelocity(0f);
+        rearWheel.setAwake(true);
+
+        frontWheel.setTransform(startXInMeters + WHEEL_OFFSET_X, groundY + WHEEL_RADIUS, 0f);
+        frontWheel.setLinearVelocity(0f, 0f);
+        frontWheel.setAngularVelocity(0f);
+        frontWheel.setAwake(true);
+
+        currentRpmRatio = 0.12f;
+    }
+
+    private void updateRpm(boolean accelerating, boolean braking) {
+        float wheelAngularSpeed = Math.abs(rearWheel.getAngularVelocity());
+        float maxWheelSpeed = Math.abs(FORWARD_MOTOR_SPEED);
+        float wheelRatio = Math.min(1f, wheelAngularSpeed / maxWheelSpeed);
+        float targetRpm = 0.12f;
+        if (accelerating) {
+            targetRpm = Math.max(0.35f, wheelRatio);
+        } else if (braking) {
+            targetRpm = Math.max(0.25f, wheelRatio * 0.7f);
+        } else {
+            targetRpm = Math.max(0.12f, wheelRatio * 0.85f);
+        }
+        currentRpmRatio += (targetRpm - currentRpmRatio) * 0.15f;
+    }
+
+    public float getRpmRatio() {
+        return currentRpmRatio;
     }
 
     public Vector2 getPosition() {
@@ -148,5 +258,9 @@ public final class Car {
 
     public float getSpeed() {
         return chassis.getLinearVelocity().x * GamePhysics.PIXELS_PER_METER;
+    }
+
+    public float getWheelRadiusPixels() {
+        return WHEEL_RADIUS * GamePhysics.PIXELS_PER_METER;
     }
 }

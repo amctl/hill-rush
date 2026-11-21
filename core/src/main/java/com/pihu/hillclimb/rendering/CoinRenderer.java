@@ -8,10 +8,10 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.utils.Array;
 import com.pihu.hillclimb.collectibles.Coin;
 import com.pihu.hillclimb.collectibles.CoinManager;
-import com.badlogic.gdx.math.Matrix4;
 
 public class CoinRenderer {
 
@@ -100,12 +100,10 @@ public class CoinRenderer {
     }
 
     public void render(CoinManager coinManager, float deltaTime) {
-
         if (coinManager == null) {
             throw new IllegalArgumentException("CoinManager cannot be null");
         }
 
-        // 1. Render Coin Base & Faces with ShapeRenderer
         shapeRenderer.setProjectionMatrix(camera.combined);
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
 
@@ -117,7 +115,6 @@ public class CoinRenderer {
 
         shapeRenderer.end();
 
-        // 2. Render Collection Rings (with alpha blending)
         if (collectRings.size > 0) {
             Gdx.gl.glEnable(GL20.GL_BLEND);
             Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
@@ -144,7 +141,6 @@ public class CoinRenderer {
             Gdx.gl.glDisable(GL20.GL_BLEND);
         }
 
-        // 3. Render Denominations and Floating Text with SpriteBatch
         batch.setProjectionMatrix(camera.combined);
         batch.setColor(Color.WHITE);
         batch.begin();
@@ -155,7 +151,6 @@ public class CoinRenderer {
             }
         }
 
-        // Render Floating Texts
         for (int i = floatingTexts.size - 1; i >= 0; i--) {
             FloatingText ft = floatingTexts.get(i);
             ft.elapsed += deltaTime;
@@ -177,12 +172,10 @@ public class CoinRenderer {
             float textX = ft.x - layout.width / 2f;
             float textY = currentY + layout.height / 2f;
 
-            // Shadow
             tempColor.set(0.24f, 0.12f, 0.02f, alpha * 0.9f);
             font.setColor(tempColor);
             font.draw(batch, layout, textX + 1.2f, textY - 1.2f);
 
-            // Foreground
             tempColor.set(ft.color.r, ft.color.g, ft.color.b, alpha);
             font.setColor(tempColor);
             font.draw(batch, layout, textX, textY);
@@ -199,7 +192,6 @@ public class CoinRenderer {
         float hudX = 28f;
         float hudY = camera.viewportHeight - 24f;
 
-        // Mini coin icon
         shapeRenderer.setProjectionMatrix(hudMatrix);
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
         drawCoinBase(hudX, hudY - 6f, 12f);
@@ -244,24 +236,17 @@ public class CoinRenderer {
     }
 
     public void drawCoinBase(float x, float y, float r) {
-        // 1. Dark bronze outer contour (1.00r)
         shapeRenderer.setColor(0.24f, 0.13f, 0.03f, 1f);
         shapeRenderer.circle(x, y, r, COIN_CIRCLE_SEGMENTS);
 
-        // 2. Outer bevel / dark warm bronze (0.94r)
         shapeRenderer.setColor(0.72f, 0.44f, 0.08f, 1f);
         shapeRenderer.circle(x, y, r * 0.94f, COIN_CIRCLE_SEGMENTS);
     }
 
-    //
     public void drawCoinRim(float x, float y, float r) {
-        // 3. Metallic rim highlight (0.90r) - offset towards upper-left for directional
-        // lighting
         shapeRenderer.setColor(1.0f, 0.82f, 0.22f, 1f);
         shapeRenderer.circle(x - r * 0.03f, y + r * 0.03f, r * 0.90f, COIN_CIRCLE_SEGMENTS);
 
-        // 4. Main face shadow boundary (0.85r) - creates depth on lower-right side of
-        // the rim
         shapeRenderer.setColor(0.88f, 0.54f, 0.06f, 1f);
         shapeRenderer.circle(x, y, r * 0.85f, COIN_CIRCLE_SEGMENTS);
     }
@@ -272,31 +257,24 @@ public class CoinRenderer {
 
     public void drawCoinFace(float x, float y, float r, int value) {
         if (value >= 500) {
-            // Distinct Diamond-Cyan luster
             shapeRenderer.setColor(0.35f, 0.88f, 1.0f, 1f);
             shapeRenderer.circle(x - r * 0.02f, y + r * 0.02f, r * 0.83f, COIN_CIRCLE_SEGMENTS);
 
-            // Deep sapphire accent groove
             shapeRenderer.setColor(0.10f, 0.45f, 0.68f, 1f);
             shapeRenderer.circle(x, y, r * 0.70f, COIN_CIRCLE_SEGMENTS);
 
-            // Radiant cyan inner bed
             shapeRenderer.setColor(0.55f, 0.95f, 1.0f, 1f);
             shapeRenderer.circle(x, y, r * 0.66f, COIN_CIRCLE_SEGMENTS);
         } else if (value >= 100) {
-            // Regal gold
             shapeRenderer.setColor(0.98f, 0.68f, 0.12f, 1f);
             shapeRenderer.circle(x - r * 0.02f, y + r * 0.02f, r * 0.83f, COIN_CIRCLE_SEGMENTS);
 
-            // Deep ruby-amber groove accent
             shapeRenderer.setColor(0.68f, 0.22f, 0.05f, 1f);
             shapeRenderer.circle(x, y, r * 0.70f, COIN_CIRCLE_SEGMENTS);
 
-            // Warm inner bed
             shapeRenderer.setColor(0.96f, 0.72f, 0.16f, 1f);
             shapeRenderer.circle(x, y, r * 0.66f, COIN_CIRCLE_SEGMENTS);
         } else if (value >= 25) {
-            // Bright polished gold
             shapeRenderer.setColor(0.98f, 0.70f, 0.14f, 1f);
             shapeRenderer.circle(x - r * 0.02f, y + r * 0.02f, r * 0.83f, COIN_CIRCLE_SEGMENTS);
 
@@ -306,7 +284,6 @@ public class CoinRenderer {
             shapeRenderer.setColor(0.95f, 0.67f, 0.14f, 1f);
             shapeRenderer.circle(x, y, r * 0.66f, COIN_CIRCLE_SEGMENTS);
         } else {
-            // Standard warm gold (1, 5, 10)
             shapeRenderer.setColor(0.98f, 0.68f, 0.12f, 1f);
             shapeRenderer.circle(x - r * 0.02f, y + r * 0.02f, r * 0.83f, COIN_CIRCLE_SEGMENTS);
 
@@ -319,7 +296,6 @@ public class CoinRenderer {
     }
 
     public void drawCoinHighlights(float x, float y, float r) {
-        // Upper-left surface luster
         shapeRenderer.setColor(1.0f, 0.93f, 0.62f, 1f);
         shapeRenderer.ellipse(
                 x - r * 0.40f,
@@ -327,7 +303,6 @@ public class CoinRenderer {
                 r * 0.44f,
                 r * 0.12f);
 
-        // Lower-right ambient edge gleam
         shapeRenderer.setColor(1.0f, 0.78f, 0.25f, 1f);
         shapeRenderer.ellipse(
                 x + r * 0.02f,
@@ -348,17 +323,17 @@ public class CoinRenderer {
 
         float baseScale;
         if (text.length() >= 3) {
-            baseScale = (r / 15f) * 0.50f;
+            baseScale = (r / 15f) * 0.56f;
         } else if (text.length() == 2) {
-            baseScale = (r / 15f) * 0.68f;
+            baseScale = (r / 15f) * 0.72f;
         } else {
-            baseScale = (r / 15f) * 0.86f;
+            baseScale = (r / 15f) * 0.90f;
         }
 
         font.getData().setScale(baseScale);
         layout.setText(font, text);
 
-        float maxAllowedWidth = r * 1.05f;
+        float maxAllowedWidth = r * 1.15f;
         if (layout.width > maxAllowedWidth) {
             baseScale *= (maxAllowedWidth / layout.width);
             font.getData().setScale(baseScale);
@@ -368,19 +343,11 @@ public class CoinRenderer {
         float textX = x - layout.width / 2f;
         float textY = y + layout.height / 2f;
 
-        // Embossed drop shadow
         tempColor.set(0.32f, 0.12f, 0.02f, 1f);
         font.setColor(tempColor);
         font.draw(batch, layout, textX + r * 0.045f, textY - r * 0.045f);
 
-        // Embossed face
-        if (value >= 500) {
-            tempColor.set(1.0f, 1.0f, 0.92f, 1f);
-        } else if (value >= 100) {
-            tempColor.set(1.0f, 0.98f, 0.82f, 1f);
-        } else {
-            tempColor.set(1.0f, 0.96f, 0.78f, 1f);
-        }
+        tempColor.set(1.0f, 0.98f, 0.85f, 1f);
         font.setColor(tempColor);
         font.draw(batch, layout, textX, textY);
 
