@@ -3,11 +3,15 @@ package com.pihu.hillclimb;
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
-import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.physics.box2d.Body;
+import com.badlogic.gdx.physics.box2d.BodyDef;
+import com.badlogic.gdx.physics.box2d.PolygonShape;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.pihu.hillclimb.car.Car;
@@ -18,9 +22,13 @@ import com.pihu.hillclimb.collectibles.FuelManager;
 import com.pihu.hillclimb.physics.GamePhysics;
 import com.pihu.hillclimb.rendering.CarRenderer;
 import com.pihu.hillclimb.rendering.CoinRenderer;
+import com.pihu.hillclimb.rendering.DashboardHudRenderer;
 import com.pihu.hillclimb.rendering.EnvironmentRenderer;
 import com.pihu.hillclimb.rendering.FuelAndHudRenderer;
+import com.pihu.hillclimb.rendering.ObstacleRenderer;
+import com.pihu.hillclimb.rendering.ParticleManager;
 import com.pihu.hillclimb.rendering.TerrainRenderer;
+import com.pihu.hillclimb.terrain.ObstacleManager;
 import com.pihu.hillclimb.terrain.Terrain;
 import com.pihu.hillclimb.terrain.TerrainChunk;
 import com.pihu.hillclimb.terrain.TerrainChunkGenerator;
@@ -30,17 +38,20 @@ import com.pihu.hillclimb.terrain.TerrainWorldManager;
 
 public class HillClimbGame extends ApplicationAdapter {
         private SpriteBatch batch;
-        private Texture image;
         private BitmapFont font;
+        private boolean driverCrashed = false;
+        private float crashTimer = 0f;
+        private final Matrix4 screenProjection = new Matrix4();
         private ShapeRenderer shapeRenderer;
-
+        private DashboardHudRenderer dashboardHudRenderer;
         private FuelManager fuelManager;
         private FuelAndHudRenderer fuelAndHudRenderer;
         private float startCarX;
         private int distanceMeters = 0;
         private int bestDistanceMeters = 0;
         private static final float PIXELS_PER_METER = 25f;
-
+        private ObstacleManager obstacleManager;
+        private ObstacleRenderer obstacleRenderer;
         private Array<Terrain> terrains;
         private TerrainRenderer terrainRenderer;
         private TerrainWorld terrainWorld;
@@ -61,15 +72,15 @@ public class HillClimbGame extends ApplicationAdapter {
         private float lastGeneratedCoinX;
         private int totalCoins = 0;
         private final Array<Coin> collectedCoinsThisFrame = new Array<>();
-
+        private ParticleManager particleManager;
         // Pickup radius centered on the car's chassis
         private static final float CAR_COLLECT_RADIUS = 38f;
+        private final Vector2 rearWheelPos = new Vector2();
 
         @Override
         public void create() {
                 batch = new SpriteBatch();
                 font = new BitmapFont();
-                image = new Texture("libgdx.png");
                 shapeRenderer = new ShapeRenderer();
                 gameCamera = new GameCamera(800f, 450f);
                 physics = new GamePhysics();
@@ -82,10 +93,10 @@ public class HillClimbGame extends ApplicationAdapter {
                                 500f,
                                 12345L,
                                 5,
-                                35f,
-                                100f,
-                                25f,
-                                0.001f);
+                                68f,
+                                220f,
+                                42f,
+                                0.0022f);
 
                 // Generate three consecutive chunks
                 TerrainChunkGenerator chunkGenerator = new TerrainChunkGenerator(config);
@@ -126,7 +137,7 @@ public class HillClimbGame extends ApplicationAdapter {
                 initialChunks.add(chunk0);
                 initialChunks.add(chunk1);
                 initialChunks.add(chunk2);
-
+                particleManager = new ParticleManager();
                 terrainWorldManager = new TerrainWorldManager(
                                 config,
                                 chunkGenerator,
@@ -146,6 +157,7 @@ public class HillClimbGame extends ApplicationAdapter {
 
                 // Initialize physics & car
                 physics.syncTerrain(terrainWorld);
+                createLeftWorldBoundary();
                 terrainFixtureChunkCount = terrainWorldManager.getGeneratedChunkCount();
                 car = new Car(100f, terrainWorld, physics.getWorld());
                 carRenderer = new CarRenderer(
@@ -181,24 +193,57 @@ public class HillClimbGame extends ApplicationAdapter {
                 startCarX = startCarPos.x;
                 fuelManager = new FuelManager(startCarX);
                 fuelManager.spawnAheadIfNeeded(terrainWorld, terrainWorld.getEndX() - 40f);
+                obstacleManager = new ObstacleManager(physics.getWorld(), startCarX);
+                obstacleRenderer = new ObstacleRenderer(shapeRenderer, gameCamera.getCamera());
                 fuelAndHudRenderer = new FuelAndHudRenderer(
                                 shapeRenderer,
                                 gameCamera.getCamera(),
                                 batch,
                                 font);
+                dashboardHudRenderer = new DashboardHudRenderer(shapeRenderer, batch, font);
+        }
+
+        private void createLeftWorldBoundary() {
+                BodyDef wallDef = new BodyDef();
+                wallDef.type = BodyDef.BodyType.StaticBody;
+                wallDef.position.set(20f / PIXELS_PER_METER, 300f / PIXELS_PER_METER);
+                Body leftWall = physics.getWorld().createBody(wallDef);
+
+                PolygonShape wallShape = new PolygonShape();
+                wallShape.setAsBox(10f / PIXELS_PER_METER, 1200f / PIXELS_PER_METER);
+                leftWall.createFixture(wallShape, 0f);
+                wallShape.dispose();
         }
 
         @Override
         public void render() {
                 float deltaTime = Gdx.graphics.getDeltaTime();
 
-                // 1. Update Car Controls & Physics Simulation
-                boolean gasPressed = !fuelManager.isOutOfFuel()
-                                && (Gdx.input.isKeyPressed(Input.Keys.RIGHT) || Gdx.input.isKeyPressed(Input.Keys.D));
-                boolean brakePressed = Gdx.input.isKeyPressed(Input.Keys.LEFT) || Gdx.input.isKeyPressed(Input.Keys.A);
+                // 1. Update Car Controls & Physics Simulation (Keyboard + Touch Pedals)
+                dashboardHudRenderer.updateInput();
+
+                boolean rawGas = Gdx.input.isKeyPressed(Input.Keys.RIGHT)
+                                || Gdx.input.isKeyPressed(Input.Keys.D)
+                                || dashboardHudRenderer.isGasPressed();
+                boolean rawBrake = Gdx.input.isKeyPressed(Input.Keys.LEFT)
+                                || Gdx.input.isKeyPressed(Input.Keys.A)
+                                || dashboardHudRenderer.isBrakePressed();
+
+                // Roof-flip crash detection (0.35s grace period)
+                if (car.isFlippedAndCrashed()) {
+                        crashTimer += deltaTime;
+                        if (crashTimer >= 0.35f) {
+                                driverCrashed = true;
+                        }
+                } else {
+                        crashTimer = 0f;
+                }
+
+                boolean isGameOver = fuelManager.isOutOfFuel() || driverCrashed;
+                boolean gasPressed = !isGameOver && rawGas;
+                boolean brakePressed = !isGameOver && rawBrake;
                 car.update(gasPressed, brakePressed);
                 physics.step(deltaTime);
-
                 if (Gdx.input.isKeyJustPressed(Input.Keys.F3)) {
                         showDebugPoints = !showDebugPoints;
                 }
@@ -218,13 +263,12 @@ public class HillClimbGame extends ApplicationAdapter {
                         physics.syncTerrain(terrainWorld);
                         terrainFixtureChunkCount = terrainWorldManager.getGeneratedChunkCount();
                 }
-
-                // 4. Automatic World-Based Coin Spawning Ahead of Camera
+                float safeStartX = Math.max(lastGeneratedCoinX, terrainWorld.getStartX() + 20f);
                 float availableEndX = terrainWorld.getEndX() - 40f;
-                if (availableEndX > lastGeneratedCoinX + 80f) {
+                if (availableEndX > safeStartX + 80f) {
                         Array<Coin> newCoins = coinGenerator.generate(
                                         terrainWorld,
-                                        lastGeneratedCoinX,
+                                        safeStartX,
                                         availableEndX);
                         coinManager.addCoins(newCoins);
                         lastGeneratedCoinX = availableEndX;
@@ -241,30 +285,61 @@ public class HillClimbGame extends ApplicationAdapter {
                 for (Coin coin : collectedCoinsThisFrame) {
                         totalCoins += coin.getValue();
                         coinRenderer.addCollectionEffect(coin.getX(), coin.getY(), coin.getValue());
+                        particleManager.spawnCoinBurst(coin.getX(), coin.getY());
                 }
 
-                // 6b. Update Fuel, Spawn/Collect Fuel Cans & Distance Tracking
-                fuelManager.update(deltaTime, gasPressed);
+                // 6b. Update Fuel, Obstacles & Distance Tracking
+                if (!driverCrashed) {
+                        fuelManager.update(deltaTime, gasPressed);
+                }
                 fuelManager.spawnAheadIfNeeded(terrainWorld, terrainWorld.getEndX() - 40f);
                 fuelManager.cullBehind(cameraLeftEdge - 300f);
                 fuelManager.checkCollection(carPos.x, carPos.y, CAR_COLLECT_RADIUS, null);
+                obstacleManager.update(terrainWorld, terrainWorld.getEndX() - 40f, cameraLeftEdge - 300f);
 
                 distanceMeters = Math.max(0, (int) ((carPos.x - startCarX) / PIXELS_PER_METER));
                 if (distanceMeters > bestDistanceMeters) {
                         bestDistanceMeters = distanceMeters;
                 }
 
-                if (fuelManager.isOutOfFuel() && Gdx.input.isKeyJustPressed(Input.Keys.R)) {
-                        fuelManager.reset(carPos.x);
+                // Press R anytime to reset upright back at the start
+                if (Gdx.input.isKeyJustPressed(Input.Keys.R)) {
+                        car.reset(startCarX, terrainWorld);
+                        fuelManager.reset(startCarX);
+                        obstacleManager.reset(startCarX);
+
+                        // Reset and respawn starting coins
+                        coinManager.clear();
+                        float resetCoinStartX = Math.max(terrainWorld.getStartX() + 180f, startCarX + 80f);
+                        float resetCoinEndX = terrainWorld.getEndX() - 40f;
+                        if (resetCoinEndX > resetCoinStartX + 40f) {
+                                coinManager.addCoins(coinGenerator.generate(
+                                                terrainWorld, resetCoinStartX, resetCoinEndX));
+                        }
+                        lastGeneratedCoinX = resetCoinEndX;
+
+                        driverCrashed = false;
+                        crashTimer = 0f;
                         distanceMeters = 0;
+                        Vector2 resetPos = car.getPosition();
+                        gameCamera.update(resetPos.x + 120f, resetPos.y + 100f);
                 }
 
-                // 7. Render World Layers in Order (Background -> Terrain -> Coins -> Fuel ->
-                // Car)
+                // 7. Render World Layers in Order (Background -> Obstacles -> Terrain -> Coins
+                // -> Fuel -> Car)
                 environmentRenderer.render();
+                obstacleRenderer.render(obstacleManager);
                 terrainRenderer.render();
                 coinRenderer.render(coinManager, deltaTime);
                 fuelAndHudRenderer.renderFuelCans(fuelManager);
+                car.getRearWheelPosition(rearWheelPos);
+                float tireBottomY = rearWheelPos.y - car.getWheelRadiusPixels();
+                boolean isKickingDirt = gasPressed && car.isRearWheelGrounded();
+                particleManager.updateTireDirt(rearWheelPos.x, tireBottomY, isKickingDirt);
+                batch.setProjectionMatrix(gameCamera.getCamera().combined);
+                batch.begin();
+                particleManager.updateAndRender(batch, deltaTime);
+                batch.end();
                 carRenderer.render(car);
 
                 // 8. Optional Debug Overlay (Toggle with F3)
@@ -276,12 +351,32 @@ public class HillClimbGame extends ApplicationAdapter {
                 // 9. In-Game HUD (Coins, Fuel Bar & Distance)
                 coinRenderer.renderHUD(totalCoins);
                 fuelAndHudRenderer.renderHUD(fuelManager, distanceMeters, bestDistanceMeters);
+                dashboardHudRenderer.render(car, fuelManager, distanceMeters, rawGas, rawBrake);
+
+                // 10. Crash Banner Overlay
+                if (driverCrashed && !fuelManager.isOutOfFuel()) {
+                        screenProjection.setToOrtho2D(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+                        batch.setProjectionMatrix(screenProjection);
+                        batch.begin();
+                        font.setColor(Color.SCARLET);
+                        font.getData().setScale(2.0f);
+                        font.draw(batch, "DRIVER DOWN! Press R to Restart",
+                                        Gdx.graphics.getWidth() * 0.5f - 195f,
+                                        Gdx.graphics.getHeight() * 0.62f);
+                        font.getData().setScale(1.0f);
+                        font.setColor(Color.WHITE);
+                        batch.end();
+                }
         }
 
         @Override
         public void dispose() {
-                batch.dispose();
-                image.dispose();
+                if (particleManager != null) {
+                        particleManager.dispose();
+                }
+                if (batch != null) {
+                        batch.dispose();
+                }
                 shapeRenderer.dispose();
                 font.dispose();
                 physics.dispose();

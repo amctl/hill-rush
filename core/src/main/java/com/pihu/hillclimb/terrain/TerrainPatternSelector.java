@@ -25,32 +25,41 @@ public class TerrainPatternSelector {
         int bumpy;
         int mountain;
 
-        if (distance < 2000f) {
+        if (distance < 2500f) {
 
-            flat = 30;
+            flat = 20;
             rolling = 45;
-            climb = 0;
-            descent = 0;
-            bumpy = 25;
+            climb = 10;
+            descent = 10;
+            bumpy = 15;
             mountain = 0;
 
-        } else if (distance < 5000f) {
+        } else if (distance < 7500f) {
 
-            flat = 15;
-            rolling = 35;
-            climb = 15;
-            descent = 15;
-            bumpy = 20;
-            mountain = 0;
+            flat = 8;
+            rolling = 27;
+            climb = 20;
+            descent = 20;
+            bumpy = 15;
+            mountain = 10;
+
+        } else if (distance < 15000f) {
+            // Stage 3 (300m - 600m): High-intensity hills & frequent mountain peaks
+            flat = 4;
+            rolling = 14;
+            climb = 24;
+            descent = 22;
+            bumpy = 14;
+            mountain = 22;
 
         } else {
 
             flat = 10;
             rolling = 20;
-            climb = 15;
-            descent = 15;
-            bumpy = 20;
-            mountain = 20;
+            climb = 25;
+            descent = 22;
+            bumpy = 13;
+            mountain = 30;
         }
 
         int totalWeight = flat + rolling + climb + descent + bumpy + mountain;

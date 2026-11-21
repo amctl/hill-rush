@@ -3,12 +3,12 @@ package com.pihu.hillclimb.terrain;
 
 public enum TerrainPattern {
 
-    FLAT(0f, 0.15f),
-    ROLLING_HILLS(0f, 0.55f),
-    STEEP_CLIMB(0.35f, 0.65f),
-    STEEP_DESCENT(-0.35f, 0.65f),
-    BUMPY(0f, 1f),
-    MOUNTAIN(0f, 1.25f);
+    FLAT(0f, 0.18f),
+    ROLLING_HILLS(0f, 0.65f),
+    STEEP_CLIMB(0.58f, 0.85f),
+    STEEP_DESCENT(-0.55f, 0.85f),
+    BUMPY(0f, 1.15f),
+    MOUNTAIN(0.15f, 1.55f);
 
     private final float heightTrend;
     private final float variationMultiplier;

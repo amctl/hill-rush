@@ -9,19 +9,20 @@ public class FuelManager {
     public static final float MAX_FUEL = 100f;
     private static final float CAN_RADIUS = 18f;
     private static final float GROUND_OFFSET = 22f;
-    private static final float SPAWN_INTERVAL = 950f;
-
+    private static final float INITIAL_FIRST_CAN_OFFSET = 1150f;
+    private static final float SPAWN_INTERVAL = 1500f;
+    private float currentSpawnInterval = SPAWN_INTERVAL;
     private final Array<FuelCan> fuelCans = new Array<>();
     private float currentFuel = MAX_FUEL;
     private float nextSpawnX;
 
     public FuelManager(float startX) {
-        this.nextSpawnX = startX + 750f;
+        this.nextSpawnX = startX + INITIAL_FIRST_CAN_OFFSET;
     }
 
     public void update(float deltaTime, boolean isAccelerating) {
         // Base idle drain + extra drain when holding gas
-        float drainRate = isAccelerating ? 6.5f : 2.2f;
+        float drainRate = isAccelerating ? 5.2f : 1.8f;
         currentFuel = Math.max(0f, currentFuel - drainRate * deltaTime);
     }
 
@@ -29,7 +30,9 @@ public class FuelManager {
         while (nextSpawnX <= targetEndX) {
             float terrainY = terrainWorld.getHeightAt(nextSpawnX);
             fuelCans.add(new FuelCan(nextSpawnX, terrainY + GROUND_OFFSET, CAN_RADIUS));
-            nextSpawnX += SPAWN_INTERVAL;
+            nextSpawnX += currentSpawnInterval;
+            // Each subsequent fuel can spawns 180px (~7m) farther away, up to 3600px
+            currentSpawnInterval = Math.min(2600f, currentSpawnInterval + 125f);
         }
     }
 
@@ -67,7 +70,8 @@ public class FuelManager {
     public void reset(float startX) {
         fuelCans.clear();
         currentFuel = MAX_FUEL;
-        nextSpawnX = startX + 750f;
+        currentSpawnInterval = SPAWN_INTERVAL;
+        nextSpawnX = startX + INITIAL_FIRST_CAN_OFFSET;
     }
 
     public Array<FuelCan> getFuelCans() {
