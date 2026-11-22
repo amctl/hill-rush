@@ -35,8 +35,14 @@ import com.pihu.hillclimb.terrain.TerrainChunkGenerator;
 import com.pihu.hillclimb.terrain.TerrainConfig;
 import com.pihu.hillclimb.terrain.TerrainWorld;
 import com.pihu.hillclimb.terrain.TerrainWorldManager;
+import com.badlogic.gdx.utils.GdxRuntimeException;
+import com.pihu.hillclimb.database.PlayerProgressData;
+import java.sql.SQLException;
 
 public class HillClimbGame extends ApplicationAdapter {
+        private static final String PLAYER_USERNAME = "Ayush";
+        private final PlayerProgressData playerProgressData = new PlayerProgressData();
+        private int playerId;
         private SpriteBatch batch;
         private BitmapFont font;
         private boolean driverCrashed = false;
@@ -79,6 +85,15 @@ public class HillClimbGame extends ApplicationAdapter {
 
         @Override
         public void create() {
+                try {
+                        PlayerProgressData.Progress progress =
+                        playerProgressData.loadOrCreate(PLAYER_USERNAME);
+                        playerId = progress.playerId();
+                        totalCoins = progress.totalCoins();
+                        bestDistanceMeters = progress.bestDistanceMeters();
+                } catch (SQLException e) {
+                        throw new GdxRuntimeException("Could not load player progress", e);
+                }
                 batch = new SpriteBatch();
                 font = new BitmapFont();
                 shapeRenderer = new ShapeRenderer();
@@ -282,10 +297,19 @@ public class HillClimbGame extends ApplicationAdapter {
                 // 6. Coin Collection Using Car's World Coordinates
                 collectedCoinsThisFrame.clear();
                 coinManager.collectCoins(carPos.x, carPos.y, CAR_COLLECT_RADIUS, collectedCoinsThisFrame);
+                int coinsEarned = 0;
                 for (Coin coin : collectedCoinsThisFrame) {
-                        totalCoins += coin.getValue();
+                        coinsEarned += coin.getValue();
                         coinRenderer.addCollectionEffect(coin.getX(), coin.getY(), coin.getValue());
                         particleManager.spawnCoinBurst(coin.getX(), coin.getY());
+                }
+                if (coinsEarned > 0) {
+                        try {
+                                playerProgressData.addCoins(playerId, coinsEarned);
+                                totalCoins += coinsEarned;
+                        } catch (SQLException e) {
+                                throw new GdxRuntimeException("Could not save collected coins", e);
+                        }
                 }
 
                 // 6b. Update Fuel, Obstacles & Distance Tracking
@@ -299,7 +323,12 @@ public class HillClimbGame extends ApplicationAdapter {
 
                 distanceMeters = Math.max(0, (int) ((carPos.x - startCarX) / PIXELS_PER_METER));
                 if (distanceMeters > bestDistanceMeters) {
-                        bestDistanceMeters = distanceMeters;
+                        try {
+                                playerProgressData.updateBestDistance(playerId, distanceMeters);
+                                bestDistanceMeters = distanceMeters;
+                        } catch (SQLException e) {
+                                throw new GdxRuntimeException("Could not save best distance", e);
+                        }
                 }
 
                 // Press R anytime to reset upright back at the start
