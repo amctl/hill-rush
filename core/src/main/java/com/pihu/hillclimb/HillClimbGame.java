@@ -77,6 +77,9 @@ public class HillClimbGame extends ApplicationAdapter {
 
         private float lastGeneratedCoinX;
         private int totalCoins = 0;
+        private int coinsEarnedThisSession = 0;
+        private boolean progressChanged = false;
+        private boolean progressSaveAttempted = false;
         private final Array<Coin> collectedCoinsThisFrame = new Array<>();
         private ParticleManager particleManager;
         // Pickup radius centered on the car's chassis
@@ -304,12 +307,9 @@ public class HillClimbGame extends ApplicationAdapter {
                         particleManager.spawnCoinBurst(coin.getX(), coin.getY());
                 }
                 if (coinsEarned > 0) {
-                        try {
-                                playerProgressData.addCoins(playerId, coinsEarned);
-                                totalCoins += coinsEarned;
-                        } catch (SQLException e) {
-                                throw new GdxRuntimeException("Could not save collected coins", e);
-                        }
+                        coinsEarnedThisSession += coinsEarned;
+                        totalCoins += coinsEarned;
+                        progressChanged = true;
                 }
 
                 // 6b. Update Fuel, Obstacles & Distance Tracking
@@ -323,12 +323,8 @@ public class HillClimbGame extends ApplicationAdapter {
 
                 distanceMeters = Math.max(0, (int) ((carPos.x - startCarX) / PIXELS_PER_METER));
                 if (distanceMeters > bestDistanceMeters) {
-                        try {
-                                playerProgressData.updateBestDistance(playerId, distanceMeters);
-                                bestDistanceMeters = distanceMeters;
-                        } catch (SQLException e) {
-                                throw new GdxRuntimeException("Could not save best distance", e);
-                        }
+                        bestDistanceMeters = distanceMeters;
+                        progressChanged = true;
                 }
 
                 // Press R anytime to reset upright back at the start
@@ -409,5 +405,16 @@ public class HillClimbGame extends ApplicationAdapter {
                 shapeRenderer.dispose();
                 font.dispose();
                 physics.dispose();
+                if (progressChanged && !progressSaveAttempted) {
+                        progressSaveAttempted = true;
+                        try {
+                                playerProgressData.saveProgress(
+                                        playerId,
+                                        coinsEarnedThisSession,
+                                        bestDistanceMeters);
+                        } catch (SQLException e) {
+                                throw new GdxRuntimeException("Could not save player progress", e);
+                        }
+                }
         }
 }
