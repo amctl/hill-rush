@@ -42,47 +42,30 @@ public final class PlayerProgressData {
             }
         }
     }
-
-    public void addCoins(int playerId, int amount) throws SQLException {
-        if (playerId <= 0 || amount <= 0) {
-            throw new IllegalArgumentException(
-                    "Player ID and coin amount must be positive");
+    public void saveProgress(int playerId, int coinsEarned, int bestDistanceMeters)
+            throws SQLException {
+        if (playerId <= 0 || coinsEarned < 0 || bestDistanceMeters < 0) {
+            throw new IllegalArgumentException("Player progress values must be valid");
         }
 
         try (Connection connection = DatabaseManager.getConnection();
                 PreparedStatement update = connection.prepareStatement(
                         "UPDATE players "
-                                + "SET total_coins = COALESCE(total_coins, 0) + ? "
+                                + "SET total_coins = COALESCE(total_coins, 0) + ?, "
+                                + "highest_distance = GREATEST("
+                                + "COALESCE(highest_distance, 0), ?) "
                                 + "WHERE player_id = ?")) {
-            update.setInt(1, amount);
-            update.setInt(2, playerId);
+            update.setInt(1, coinsEarned);
+            update.setInt(2, bestDistanceMeters);
+            update.setInt(3, playerId);
 
             if (update.executeUpdate() != 1) {
                 throw new SQLException(
-                        "Could not add coins for player ID " + playerId);
+                        "Could not save progress for player ID " + playerId);
             }
         }
     }
-
-    public void updateBestDistance(int playerId, int distanceMeters)
-            throws SQLException {
-        if (playerId <= 0 || distanceMeters < 0) {
-            throw new IllegalArgumentException(
-                    "Player ID and distance must be valid");
-        }
-
-        try (Connection connection = DatabaseManager.getConnection();
-                PreparedStatement update = connection.prepareStatement(
-                        "UPDATE players "
-                                + "SET highest_distance = "
-                                + "GREATEST(COALESCE(highest_distance, 0), ?) "
-                                + "WHERE player_id = ?")) {
-            update.setInt(1, distanceMeters);
-            update.setInt(2, playerId);
-            update.executeUpdate();
-        }
-    }
-
+    
     public record Progress(
             int playerId,
             int totalCoins,

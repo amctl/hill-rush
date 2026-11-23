@@ -1,4 +1,4 @@
-//$env:MYSQL_PASSWORD="your_actual_mysql_password" for each terminal
+//$env:MYSQL_PASSWORD="your_actual_mysql_password" for each terminal due to security purposes 
 
 package com.pihu.hillclimb.database;
 
