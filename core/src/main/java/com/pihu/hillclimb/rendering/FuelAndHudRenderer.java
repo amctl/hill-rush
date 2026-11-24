@@ -1,3 +1,4 @@
+// Teman starting here: Crisp top-right BEST distance HUD readout matching reference image
 package com.pihu.hillclimb.rendering;
 
 import com.badlogic.gdx.graphics.Color;
@@ -134,15 +135,13 @@ public class FuelAndHudRenderer {
         float oldScaleX = font.getData().scaleX;
         float oldScaleY = font.getData().scaleY;
 
-        // Top-right Best Distance readout (current distance is inside bottom RPM gauge)
-        font.getData().setScale(1.2f);
+        // Top-right Best Distance readout matching reference image
+        font.getData().setScale(1.15f);
         String distText = "BEST: " + bestDistanceMeters + " m";
         layout.setText(font, distText);
         float distX = camera.viewportWidth - layout.width - 24f;
-        float distY = camera.viewportHeight - 24f;
+        float distY = camera.viewportHeight - 20f;
 
-        font.setColor(0.15f, 0.10f, 0.05f, 1f);
-        font.draw(batch, layout, distX + 1.5f, distY - 1.5f);
         font.setColor(Color.WHITE);
         font.draw(batch, layout, distX, distY);
 

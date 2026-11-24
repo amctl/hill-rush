@@ -1,4 +1,5 @@
 
+// Teman starting here: Adjusted camera vertical offset so car path and terrain stay safely above dashboard dials at all times
 package com.pihu.hillclimb;
 
 import com.badlogic.gdx.graphics.OrthographicCamera;
@@ -38,8 +39,8 @@ public class GameCamera {
         // Keep the target towards the left side of the screen.
         float horizontalOffset = camera.viewportWidth * 0.15f;
 
-        // Keep some vertical space below the target.
-        float verticalOffset = 100f;
+        // Position camera lower so the car and road remain safely in the upper half of screen, well above dials
+        float verticalOffset = -15f;
 
         float targetCameraX = targetPosition.x + horizontalOffset;
         float targetCameraY = targetPosition.y + verticalOffset;

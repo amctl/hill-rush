@@ -1,3 +1,4 @@
+// Teman starting here: Styled top-left HUD coin card matching reference with dark translucent box, gold border, coin icon, and crisp white font
 package com.pihu.hillclimb.rendering;
 
 import com.badlogic.gdx.Gdx;
@@ -73,15 +74,7 @@ public class CoinRenderer {
         ft.elapsed = 0f;
         ft.duration = 0.85f;
 
-        if (value >= 500) {
-            ft.color.set(1.0f, 0.95f, 0.45f, 1f);
-        } else if (value >= 100) {
-            ft.color.set(1.0f, 0.85f, 0.25f, 1f);
-        } else if (value >= 25) {
-            ft.color.set(1.0f, 0.78f, 0.18f, 1f);
-        } else {
-            ft.color.set(1.0f, 0.92f, 0.35f, 1f);
-        }
+        ft.color.set(Color.WHITE);
         floatingTexts.add(ft);
 
         CollectRing ring = new CollectRing();
@@ -172,10 +165,7 @@ public class CoinRenderer {
             float textX = ft.x - layout.width / 2f;
             float textY = currentY + layout.height / 2f;
 
-            tempColor.set(0.24f, 0.12f, 0.02f, alpha * 0.9f);
-            font.setColor(tempColor);
-            font.draw(batch, layout, textX + 1.2f, textY - 1.2f);
-
+            // Clean flat floating text without shadows matching reference image
             tempColor.set(ft.color.r, ft.color.g, ft.color.b, alpha);
             font.setColor(tempColor);
             font.draw(batch, layout, textX, textY);
@@ -189,37 +179,52 @@ public class CoinRenderer {
     public void renderHUD(int totalCurrency) {
         hudMatrix.setToOrtho2D(0, 0, camera.viewportWidth, camera.viewportHeight);
 
-        float hudX = 28f;
-        float hudY = camera.viewportHeight - 24f;
+        float boxX = 18f;
+        float boxY = camera.viewportHeight - 48f;
+        float boxW = 185f;
+        float boxH = 38f;
+
+        Gdx.gl.glEnable(GL20.GL_BLEND);
+        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
 
         shapeRenderer.setProjectionMatrix(hudMatrix);
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-        drawCoinBase(hudX, hudY - 6f, 12f);
-        drawCoinRim(hudX, hudY - 6f, 12f);
-        drawCoinFace(hudX, hudY - 6f, 12f, 1);
-        drawCoinHighlights(hudX, hudY - 6f, 12f);
+
+        // Dark slate-grey translucent card background
+        shapeRenderer.setColor(0.20f, 0.25f, 0.30f, 0.85f);
+        shapeRenderer.rect(boxX, boxY, boxW, boxH);
+
+        // Mini coin icon inside the card on the left
+        float coinX = boxX + 22f;
+        float coinY = boxY + boxH * 0.5f;
+        drawCoinBase(coinX, coinY, 13f);
+        drawCoinRim(coinX, coinY, 13f);
+        drawCoinFace(coinX, coinY, 13f, 1);
+        drawCoinHighlights(coinX, coinY, 13f);
         shapeRenderer.end();
+
+        // Elegant gold card border
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
+        shapeRenderer.setColor(0.85f, 0.68f, 0.28f, 0.80f);
+        shapeRenderer.rect(boxX, boxY, boxW, boxH);
+        shapeRenderer.end();
+
+        Gdx.gl.glDisable(GL20.GL_BLEND);
 
         batch.setProjectionMatrix(hudMatrix);
         batch.setColor(Color.WHITE);
         batch.begin();
         float oldScaleX = font.getData().scaleX;
         float oldScaleY = font.getData().scaleY;
-        font.getData().setScale(1.2f);
+        font.getData().setScale(1.1f);
 
         String hudText = "COINS: " + totalCurrency;
         layout.setText(font, hudText);
 
-        tempColor.set(0.18f, 0.09f, 0.02f, 1f);
-        font.setColor(tempColor);
-        font.draw(batch, layout, hudX + 20f + 1.5f, hudY - 1.5f);
-
-        tempColor.set(1.0f, 0.95f, 0.45f, 1f);
-        font.setColor(tempColor);
-        font.draw(batch, layout, hudX + 20f, hudY);
+        font.setColor(Color.WHITE);
+        font.draw(batch, hudText, boxX + 44f, boxY + (boxH + layout.height) * 0.5f);
 
         font.getData().setScale(oldScaleX, oldScaleY);
-        font.setColor(Color.WHITE);
         batch.end();
     }
 
@@ -343,12 +348,8 @@ public class CoinRenderer {
         float textX = x - layout.width / 2f;
         float textY = y + layout.height / 2f;
 
-        tempColor.set(0.32f, 0.12f, 0.02f, 1f);
-        font.setColor(tempColor);
-        font.draw(batch, layout, textX + r * 0.045f, textY - r * 0.045f);
-
-        tempColor.set(1.0f, 0.98f, 0.85f, 1f);
-        font.setColor(tempColor);
+        // Normal flat white text without shadows matching reference image
+        font.setColor(Color.WHITE);
         font.draw(batch, layout, textX, textY);
 
         font.getData().setScale(oldScaleX, oldScaleY);

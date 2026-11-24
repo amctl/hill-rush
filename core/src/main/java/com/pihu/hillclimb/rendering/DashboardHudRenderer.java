@@ -1,3 +1,4 @@
+// Teman starting here: Rescaled and repositioned analog dashboard meters (RPM, Fuel E/F, Speed) according to exact proportions of reference image
 package com.pihu.hillclimb.rendering;
 
 import com.badlogic.gdx.Gdx;
@@ -82,43 +83,48 @@ public class DashboardHudRenderer {
         shapeRenderer.setProjectionMatrix(hudCamera.combined);
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
 
-        // 1. Draw Brake Pedal (Bottom-Left) & Gas Pedal (Bottom-Right)
-        drawBrakePedal(visualBrakePressed);
-        drawGasPedal(visualGasPressed);
-
-        // 2. Draw 3 Analog Dashboard Gauges (Center Bottom)
+        // 1. Draw 3 Analog Dashboard Gauges scaled and positioned matching reference image
         float fuelRatio = fuelManager.getFuelPercentage();
         float rpmRatio = MathUtils.clamp(car.getRpmRatio(), 0f, 1f);
         float speedRatio = MathUtils.clamp(Math.abs(car.getSpeed()) / 450f, 0f, 1f);
 
-        // Left Dial: RPM + Distance
-        drawGauge(305f, 56f, 52f, rpmRatio, true);
-        // Center Dial: Fuel (E - F)
-        drawGauge(400f, 40f, 42f, fuelRatio, false);
-        // Right Dial: Boost / Speed
-        drawGauge(495f, 56f, 52f, speedRatio, true);
+        // Left Dial: RPM + Distance (scaled to r=41 at cx=322.5, cy=41)
+        drawGauge(322.5f, 41.0f, 41.0f, rpmRatio, true);
+        // Center Dial: Fuel (E - F) (scaled to r=28 at cx=400, cy=32.5)
+        drawGauge(400.0f, 32.5f, 28.0f, fuelRatio, false);
+        // Right Dial: Speed (scaled to r=41 at cx=477.5, cy=41)
+        drawGauge(477.5f, 41.0f, 41.0f, speedRatio, true);
 
         shapeRenderer.end();
 
-        // 3. Draw Gauge Labels ("RPM", "307m", "E", "F", "BOOST")
+        // 2. Draw Gauge Labels scaled to fit comfortably inside the dials
         batch.setProjectionMatrix(hudCamera.combined);
         batch.begin();
 
-        font.getData().setScale(0.85f);
+        // RPM Dial text
+        font.getData().setScale(0.70f);
         font.setColor(Color.WHITE);
-        drawCenteredText("RPM", 305f, 74f);
+        drawCenteredText("RPM", 322.5f, 56.0f);
 
         font.setColor(new Color(1f, 0.85f, 0.2f, 1f)); // Golden distance text inside RPM dial
-        drawCenteredText(distanceMeters + "m", 305f, 43f);
+        drawCenteredText(distanceMeters + "m", 322.5f, 28.0f);
 
-        font.getData().setScale(0.75f);
+        // Fuel Dial text
+        font.getData().setScale(0.58f);
         font.setColor(new Color(0.95f, 0.35f, 0.35f, 1f));
-        drawCenteredText("E", 377f, 34f);
+        drawCenteredText("E", 385.0f, 24.0f);
         font.setColor(Color.WHITE);
-        drawCenteredText("F", 423f, 34f);
+        drawCenteredText("F", 415.0f, 24.0f);
 
-        font.getData().setScale(0.8f);
-        drawCenteredText("SPEED", 495f, 74f);
+        // Speed Dial text
+        font.getData().setScale(0.68f);
+        font.setColor(Color.WHITE);
+        drawCenteredText("SPEED", 477.5f, 56.0f);
+
+        // Numerical speed readout inside SPEED dial in cyan
+        int displaySpeed = Math.max(0, Math.round(Math.abs(car.getSpeed()) / 25f));
+        font.setColor(new Color(0.35f, 0.85f, 0.95f, 1f));
+        drawCenteredText(String.valueOf(displaySpeed), 477.5f, 28.0f);
 
         font.getData().setScale(1f);
         batch.end();
@@ -193,12 +199,18 @@ public class DashboardHudRenderer {
     }
 
     private void drawGauge(float cx, float cy, float radius, float ratio, boolean highIsRed) {
-        shapeRenderer.setColor(0.10f, 0.11f, 0.14f, 1f);
-        shapeRenderer.circle(cx, cy, radius + 4f, 36);
-        shapeRenderer.setColor(0.75f, 0.78f, 0.82f, 1f);
-        shapeRenderer.circle(cx, cy, radius, 36);
+        // Outer dark housing rim
         shapeRenderer.setColor(0.18f, 0.20f, 0.24f, 1f);
-        shapeRenderer.circle(cx, cy, radius - 4f, 36);
+        shapeRenderer.circle(cx, cy, radius + radius * 0.08f, 36);
+
+        // Metallic bezel ring
+        shapeRenderer.setColor(0.58f, 0.62f, 0.68f, 1f);
+        shapeRenderer.circle(cx, cy, radius, 36);
+
+        // Dark matte gauge face
+        shapeRenderer.setColor(0.14f, 0.16f, 0.19f, 1f);
+        shapeRenderer.circle(cx, cy, radius - radius * 0.08f, 36);
+
         int ticks = 9;
         for (int i = 0; i <= ticks; i++) {
             float t = (float) i / ticks;
@@ -208,25 +220,29 @@ public class DashboardHudRenderer {
             boolean isWarningZone = highIsRed ? (t >= 0.75f) : (t <= 0.25f);
             shapeRenderer.setColor(isWarningZone ? Color.RED : Color.WHITE);
 
-            float innerR = radius - 13f;
-            float outerR = radius - 6f;
+            float innerR = radius * 0.72f;
+            float outerR = radius * 0.88f;
             shapeRenderer.rectLine(
                     cx + MathUtils.cos(rad) * innerR,
                     cy + MathUtils.sin(rad) * innerR,
                     cx + MathUtils.cos(rad) * outerR,
                     cy + MathUtils.sin(rad) * outerR,
-                    2.2f);
+                    Math.max(1.6f, radius * 0.045f));
         }
+
+        // Indicator needle
         float needleAngle = MathUtils.lerp(215f, -35f, ratio) * MathUtils.degreesToRadians;
         shapeRenderer.setColor(0.95f, 0.18f, 0.18f, 1f);
         shapeRenderer.rectLine(
                 cx,
                 cy,
-                cx + MathUtils.cos(needleAngle) * (radius - 9f),
-                cy + MathUtils.sin(needleAngle) * (radius - 9f),
-                3f);
-        shapeRenderer.setColor(0.12f, 0.13f, 0.15f, 1f);
-        shapeRenderer.circle(cx, cy, 6f, 16);
+                cx + MathUtils.cos(needleAngle) * (radius * 0.76f),
+                cy + MathUtils.sin(needleAngle) * (radius * 0.76f),
+                Math.max(2.0f, radius * 0.055f));
+
+        // Center needle pivot cap
+        shapeRenderer.setColor(0.10f, 0.11f, 0.14f, 1f);
+        shapeRenderer.circle(cx, cy, Math.max(3.5f, radius * 0.11f), 16);
     }
 
     private void drawCenteredText(String text, float cx, float cy) {

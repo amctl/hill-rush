@@ -164,7 +164,7 @@ public class GamePlayScreen extends ScreenAdapter {
         carRenderer = new CarRenderer(shapeRenderer, gameCamera.getCamera());
 
         Vector2 startCarPos = car.getPosition();
-        gameCamera.update(startCarPos.x + 120f, startCarPos.y + 100f);
+        gameCamera.update(startCarPos.x + 120f, startCarPos.y - 15f);
 
         coinGenerator = new CoinGenerator(98765L);
         coinManager = new CoinManager();
@@ -323,7 +323,7 @@ public class GamePlayScreen extends ScreenAdapter {
             crashTimer = 0f;
             distanceMeters = 0;
             Vector2 resetPos = car.getPosition();
-            gameCamera.update(resetPos.x + 120f, resetPos.y + 100f);
+            gameCamera.update(resetPos.x + 120f, resetPos.y - 15f);
         }
 
         environmentRenderer.render();
@@ -350,15 +350,10 @@ public class GamePlayScreen extends ScreenAdapter {
         fuelAndHudRenderer.renderHUD(fuelManager, distanceMeters, bestDistanceMeters);
         dashboardHudRenderer.render(car, fuelManager, distanceMeters, rawGas, rawBrake);
 
-        // Driver name and ESC hint in HUD top left, below the coins counter
-        screenProjection.setToOrtho2D(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
-        batch.setProjectionMatrix(screenProjection);
-        batch.begin();
-        font.setColor(Color.WHITE);
-        font.getData().setScale(0.9f);
-        font.draw(batch, "Driver: " + playerProfile.username() + (playerProfile.isGuest() ? " (Guest)" : "") + " | ESC: Menu", 20f, Gdx.graphics.getHeight() - 48f);
-
         if (driverCrashed && !fuelManager.isOutOfFuel()) {
+            screenProjection.setToOrtho2D(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+            batch.setProjectionMatrix(screenProjection);
+            batch.begin();
             font.setColor(Color.SCARLET);
             font.getData().setScale(2.0f);
             font.draw(batch, "DRIVER DOWN! Press R to Restart",
@@ -366,8 +361,8 @@ public class GamePlayScreen extends ScreenAdapter {
                     Gdx.graphics.getHeight() * 0.62f);
             font.getData().setScale(1.0f);
             font.setColor(Color.WHITE);
+            batch.end();
         }
-        batch.end();
     }
 
     private void saveProgressIfNeeded() {

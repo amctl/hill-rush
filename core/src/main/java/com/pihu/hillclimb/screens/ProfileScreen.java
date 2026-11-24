@@ -370,8 +370,8 @@ public class ProfileScreen extends ScreenAdapter {
         font.getData().setScale(0.9f);
         if (isDbConnected) {
             font.setColor(new Color(0.3f, 0.85f, 0.4f, 1f));
-            glyphLayout.setText(font, "• MySQL Connected");
-            font.draw(batch, "• MySQL Connected", GameConfig.VIRTUAL_WIDTH - glyphLayout.width - 25f, 420f);
+            glyphLayout.setText(font, "MySQL Connected");
+            font.draw(batch, "MySQL Connected", GameConfig.VIRTUAL_WIDTH - glyphLayout.width - 25f, 420f);
         } else {
             font.setColor(GameConfig.COLOR_DANGER);
             glyphLayout.setText(font, "! Database Not Found");

@@ -1,4 +1,4 @@
-// Teman starting here: Converted HillClimbGame to extend com.badlogic.gdx.Game with screen transition handlers and shared scenic backdrop
+// Teman starting here: Converted HillClimbGame to extend com.badlogic.gdx.Game with screen transition handlers, shared scenic backdrop, and crisp pixel-sharp typography matching reference image
 package com.pihu.hillclimb;
 
 import com.badlogic.gdx.Game;
@@ -25,8 +25,8 @@ public class HillClimbGame extends Game {
     public void create() {
         batch = new SpriteBatch();
         font = new BitmapFont();
-        // Smooth bilinear filtering for crisp scaled typography
-        font.getRegion().getTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        // Nearest neighbor filtering for crisp, sharp retro-arcade typography matching reference image
+        font.getRegion().getTexture().setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
 
         shapeRenderer = new ShapeRenderer();
         scenicBackdropRenderer = new ScenicBackdropRenderer(shapeRenderer);

@@ -1,4 +1,4 @@
-// Teman starting here: Added scenic translucent hill and car backdrop to start page with FitViewport scaling
+// Teman starting here: Removed subtitle and restyled main menu title and buttons with layered arcade-racing typography
 package com.pihu.hillclimb.screens;
 
 import com.badlogic.gdx.Gdx;
@@ -32,6 +32,11 @@ public class MainMenuScreen extends ScreenAdapter {
 
     private float animationTime = 0f;
     private boolean autoScreenshotTaken = false;
+
+    // Stylized Title Colors
+    private static final Color TITLE_SHADOW = new Color(0.04f, 0.05f, 0.08f, 0.95f);
+    private static final Color TITLE_GLOW = new Color(0.85f, 0.45f, 0.08f, 1.0f);
+    private static final Color TITLE_FACE = new Color(1.0f, 0.85f, 0.22f, 1.0f);
 
     public MainMenuScreen(HillClimbGame game) {
         this.game = game;
@@ -80,12 +85,12 @@ public class MainMenuScreen extends ScreenAdapter {
         // 1. Render scenic translucent hills and vehicle backdrop
         game.getScenicBackdropRenderer().render(viewport);
 
-        // 2. Exact button metrics in virtual resolution
+        // 2. Button metrics in virtual resolution
         float btnWidth = 240f;
-        float btnHeight = 50f;
+        float btnHeight = 48f;
         float btnX = (GameConfig.VIRTUAL_WIDTH - btnWidth) * 0.5f;
-        float startBtnY = 165f;
-        float exitBtnY = startBtnY - 65f;
+        float startBtnY = 160f;
+        float exitBtnY = startBtnY - 62f;
 
         boolean startHovered = mouseX >= btnX && mouseX <= btnX + btnWidth
                 && mouseY >= startBtnY && mouseY <= startBtnY + btnHeight;
@@ -96,20 +101,24 @@ public class MainMenuScreen extends ScreenAdapter {
         Gdx.gl.glEnable(GL20.GL_BLEND);
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
         shapeRenderer.setProjectionMatrix(viewport.getCamera().combined);
-        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
 
-        // Start button card
-        shapeRenderer.setColor(startHovered ? GameConfig.COLOR_CARD_BORDER : GameConfig.COLOR_CARD_BG);
+        // Button drop shadows for arcade depth
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+        shapeRenderer.setColor(0.04f, 0.05f, 0.08f, 0.5f);
+        shapeRenderer.rect(btnX + 3f, startBtnY - 3f, btnWidth, btnHeight);
+        shapeRenderer.rect(btnX + 3f, exitBtnY - 3f, btnWidth, btnHeight);
+
+        // Button cards
+        shapeRenderer.setColor(startHovered ? new Color(0.20f, 0.25f, 0.35f, 0.95f) : new Color(0.12f, 0.16f, 0.22f, 0.90f));
         shapeRenderer.rect(btnX, startBtnY, btnWidth, btnHeight);
 
-        // Exit button card
-        shapeRenderer.setColor(exitHovered ? GameConfig.COLOR_CARD_BORDER : GameConfig.COLOR_CARD_BG);
+        shapeRenderer.setColor(exitHovered ? new Color(0.18f, 0.22f, 0.30f, 0.95f) : new Color(0.12f, 0.16f, 0.22f, 0.90f));
         shapeRenderer.rect(btnX, exitBtnY, btnWidth, btnHeight);
         shapeRenderer.end();
 
         // Button borders
         shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
-        shapeRenderer.setColor(startHovered ? GameConfig.COLOR_ACCENT : GameConfig.COLOR_CARD_BORDER);
+        shapeRenderer.setColor(startHovered ? GameConfig.COLOR_ACCENT_HOVER : GameConfig.COLOR_CARD_BORDER);
         shapeRenderer.rect(btnX, startBtnY, btnWidth, btnHeight);
 
         shapeRenderer.setColor(exitHovered ? GameConfig.COLOR_ACCENT : GameConfig.COLOR_CARD_BORDER);
@@ -121,33 +130,29 @@ public class MainMenuScreen extends ScreenAdapter {
         batch.setProjectionMatrix(viewport.getCamera().combined);
         batch.begin();
 
-        // Animated floating title
+        // Crisp, solid title animation matching game font style
         float titleBob = (float) Math.sin(animationTime * GameConfig.TITLE_BOB_FREQUENCY) * GameConfig.TITLE_BOB_AMPLITUDE;
-        font.getData().setScale(2.8f);
-        font.setColor(GameConfig.COLOR_ACCENT);
+        float titleScale = 3.2f;
+        font.getData().setScale(titleScale);
         glyphLayout.setText(font, GameConfig.GAME_TITLE);
         float titleX = (GameConfig.VIRTUAL_WIDTH - glyphLayout.width) * 0.5f;
-        float titleY = 320f + titleBob;
+        float titleY = 325f + titleBob;
+
+        // Clean flat title without shadows matching reference typography
+        font.setColor(TITLE_FACE);
         font.draw(batch, GameConfig.GAME_TITLE, titleX, titleY);
 
-        // Subtitle
-        font.getData().setScale(1.05f);
-        font.setColor(GameConfig.COLOR_TEXT_MUTED);
-        glyphLayout.setText(font, "AN INDIE HILL RACER");
-        float subX = (GameConfig.VIRTUAL_WIDTH - glyphLayout.width) * 0.5f;
-        font.draw(batch, "AN INDIE HILL RACER", subX, titleY - 44f);
-
-        // Start Button Text (centered perfectly)
-        font.getData().setScale(1.3f);
-        font.setColor(startHovered ? GameConfig.COLOR_ACCENT_HOVER : GameConfig.COLOR_TEXT_PRIMARY);
-        glyphLayout.setText(font, ">  START  <");
-        font.draw(batch, ">  START  <",
+        // Start Button Text (centered)
+        font.getData().setScale(1.2f);
+        font.setColor(startHovered ? Color.WHITE : GameConfig.COLOR_TEXT_PRIMARY);
+        glyphLayout.setText(font, "START RACE");
+        font.draw(batch, "START RACE",
                 btnX + (btnWidth - glyphLayout.width) * 0.5f,
                 startBtnY + (btnHeight + glyphLayout.height) * 0.5f);
 
-        // Exit Button Text (centered perfectly)
-        font.getData().setScale(1.15f);
-        font.setColor(exitHovered ? GameConfig.COLOR_ACCENT_HOVER : GameConfig.COLOR_TEXT_MUTED);
+        // Exit Button Text (centered)
+        font.getData().setScale(1.1f);
+        font.setColor(exitHovered ? Color.WHITE : GameConfig.COLOR_TEXT_MUTED);
         glyphLayout.setText(font, "EXIT");
         font.draw(batch, "EXIT",
                 btnX + (btnWidth - glyphLayout.width) * 0.5f,
@@ -174,3 +179,4 @@ public class MainMenuScreen extends ScreenAdapter {
         }
     }
 }
+
