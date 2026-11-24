@@ -159,7 +159,7 @@ public class CoinRenderer {
 
             float oldScaleX = font.getData().scaleX;
             float oldScaleY = font.getData().scaleY;
-            font.getData().setScale(1.15f);
+            float fontFactor = 15f / Math.max(12f, font.getCapHeight()); font.getData().setScale(1.15f * fontFactor);
             layout.setText(font, ft.text);
 
             float textX = ft.x - layout.width / 2f;
@@ -216,7 +216,7 @@ public class CoinRenderer {
         batch.begin();
         float oldScaleX = font.getData().scaleX;
         float oldScaleY = font.getData().scaleY;
-        font.getData().setScale(1.1f);
+        float fontFactor = 15f / Math.max(12f, font.getCapHeight()); font.getData().setScale(1.1f * fontFactor);
 
         String hudText = "COINS: " + totalCurrency;
         layout.setText(font, hudText);
@@ -335,13 +335,13 @@ public class CoinRenderer {
             baseScale = (r / 15f) * 0.90f;
         }
 
-        font.getData().setScale(baseScale);
+        float fontFactor = 15f / Math.max(12f, font.getCapHeight()); font.getData().setScale(baseScale * fontFactor);
         layout.setText(font, text);
 
         float maxAllowedWidth = r * 1.15f;
         if (layout.width > maxAllowedWidth) {
             baseScale *= (maxAllowedWidth / layout.width);
-            font.getData().setScale(baseScale);
+            font.getData().setScale(baseScale * fontFactor);
             layout.setText(font, text);
         }
 

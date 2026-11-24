@@ -131,8 +131,9 @@ public class MainMenuScreen extends ScreenAdapter {
         batch.begin();
 
         // Crisp, solid title animation matching game font style
+        float fontFactor = 15f / Math.max(12f, font.getCapHeight());
         float titleBob = (float) Math.sin(animationTime * GameConfig.TITLE_BOB_FREQUENCY) * GameConfig.TITLE_BOB_AMPLITUDE;
-        float titleScale = 3.2f;
+        float titleScale = 3.2f * fontFactor;
         font.getData().setScale(titleScale);
         glyphLayout.setText(font, GameConfig.GAME_TITLE);
         float titleX = (GameConfig.VIRTUAL_WIDTH - glyphLayout.width) * 0.5f;
@@ -143,7 +144,7 @@ public class MainMenuScreen extends ScreenAdapter {
         font.draw(batch, GameConfig.GAME_TITLE, titleX, titleY);
 
         // Start Button Text (centered)
-        font.getData().setScale(1.2f);
+        font.getData().setScale(1.2f * fontFactor);
         font.setColor(startHovered ? Color.WHITE : GameConfig.COLOR_TEXT_PRIMARY);
         glyphLayout.setText(font, "START RACE");
         font.draw(batch, "START RACE",
@@ -151,7 +152,7 @@ public class MainMenuScreen extends ScreenAdapter {
                 startBtnY + (btnHeight + glyphLayout.height) * 0.5f);
 
         // Exit Button Text (centered)
-        font.getData().setScale(1.1f);
+        font.getData().setScale(1.1f * fontFactor);
         font.setColor(exitHovered ? Color.WHITE : GameConfig.COLOR_TEXT_MUTED);
         glyphLayout.setText(font, "EXIT");
         font.draw(batch, "EXIT",
@@ -159,7 +160,7 @@ public class MainMenuScreen extends ScreenAdapter {
                 exitBtnY + (btnHeight + glyphLayout.height) * 0.5f);
 
         // Footer version info
-        font.getData().setScale(0.85f);
+        font.getData().setScale(0.85f * fontFactor);
         font.setColor(GameConfig.COLOR_TEXT_MUTED);
         font.draw(batch, "v1.0.0", 25f, 25f);
         glyphLayout.setText(font, "Hill Rush");

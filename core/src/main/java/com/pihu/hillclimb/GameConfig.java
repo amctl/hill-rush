@@ -21,7 +21,7 @@ public final class GameConfig {
     // 1. Startup Splash Screen Settings
     // ==========================================
     /** Displayed team or studio name on startup */
-    public static final String TEAM_NAME = "TEAM PIHU";
+    public static final String TEAM_NAME = "TEAM PID-1";
 
     /** Subtitle under the team name */
     public static final String TEAM_SUBTITLE = "PRESENTS";

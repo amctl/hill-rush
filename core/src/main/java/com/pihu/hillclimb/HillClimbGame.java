@@ -1,7 +1,8 @@
-// Teman starting here: Converted HillClimbGame to extend com.badlogic.gdx.Game with screen transition handlers, shared scenic backdrop, and crisp pixel-sharp typography matching reference image
+// Teman starting here: Converted HillClimbGame to extend com.badlogic.gdx.Game with screen transition handlers, shared scenic backdrop, and smooth high-resolution custom font (game_font.fnt)
 package com.pihu.hillclimb;
 
 import com.badlogic.gdx.Game;
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -24,9 +25,15 @@ public class HillClimbGame extends Game {
     @Override
     public void create() {
         batch = new SpriteBatch();
-        font = new BitmapFont();
-        // Nearest neighbor filtering for crisp, sharp retro-arcade typography matching reference image
-        font.getRegion().getTexture().setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+        try {
+            font = new BitmapFont(Gdx.files.internal("fonts/game_font.fnt"));
+        } catch (Exception e) {
+            Gdx.app.error("HillClimbGame", "Failed to load fonts/game_font.fnt, falling back to default font", e);
+            font = new BitmapFont();
+        }
+        // Smooth bilinear filtering for crisp, non-pixelated vector-smooth typography
+        font.getRegion().getTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        font.setUseIntegerPositions(false);
 
         shapeRenderer = new ShapeRenderer();
         scenicBackdropRenderer = new ScenicBackdropRenderer(shapeRenderer);

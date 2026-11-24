@@ -352,8 +352,10 @@ public class ProfileScreen extends ScreenAdapter {
         batch.setProjectionMatrix(viewport.getCamera().combined);
         batch.begin();
 
+        float fontFactor = 15f / Math.max(12f, font.getCapHeight());
+
         // Header: Back button text
-        font.getData().setScale(1.1f);
+        font.getData().setScale(1.1f * fontFactor);
         font.setColor(backHovered ? GameConfig.COLOR_ACCENT : GameConfig.COLOR_TEXT_PRIMARY);
         glyphLayout.setText(font, "< BACK");
         font.draw(batch, "< BACK",
@@ -361,13 +363,13 @@ public class ProfileScreen extends ScreenAdapter {
                 backBtnY + (backBtnH + glyphLayout.height) * 0.5f);
 
         // Header: Screen Title
-        font.getData().setScale(1.5f);
+        font.getData().setScale(1.5f * fontFactor);
         font.setColor(GameConfig.COLOR_TEXT_PRIMARY);
         glyphLayout.setText(font, "SELECT DRIVER");
         font.draw(batch, "SELECT DRIVER", (GameConfig.VIRTUAL_WIDTH - glyphLayout.width) * 0.5f, 424f);
 
         // DB Status Indicator top-right
-        font.getData().setScale(0.9f);
+        font.getData().setScale(0.9f * fontFactor);
         if (isDbConnected) {
             font.setColor(new Color(0.3f, 0.85f, 0.4f, 1f));
             glyphLayout.setText(font, "MySQL Connected");
@@ -379,16 +381,16 @@ public class ProfileScreen extends ScreenAdapter {
         }
 
         // Left Panel Header
-        font.getData().setScale(1.25f);
+        font.getData().setScale(1.25f * fontFactor);
         font.setColor(GameConfig.COLOR_ACCENT);
         font.draw(batch, "NEW DRIVER", leftColX + 22f, marginY + panelHeight - 22f);
 
-        font.getData().setScale(0.88f);
+        font.getData().setScale(0.88f * fontFactor);
         font.setColor(GameConfig.COLOR_TEXT_MUTED);
         font.draw(batch, "Create a profile to save records:", leftColX + 22f, marginY + panelHeight - 48f);
 
         // Input text / placeholder
-        font.getData().setScale(1.05f);
+        font.getData().setScale(1.05f * fontFactor);
         if (inputUsername.length() == 0) {
             font.setColor(GameConfig.COLOR_TEXT_MUTED);
             font.draw(batch, "Enter driver name...", inputX + 12f, inputY + 26f);
@@ -399,7 +401,7 @@ public class ProfileScreen extends ScreenAdapter {
         }
 
         // Create Button Text
-        font.getData().setScale(1.15f);
+        font.getData().setScale(1.15f * fontFactor);
         font.setColor(isDbConnected ? (createHovered ? GameConfig.COLOR_ACCENT_HOVER : GameConfig.COLOR_TEXT_PRIMARY) : GameConfig.COLOR_TEXT_MUTED);
         String createText = isDbConnected ? "+ CREATE & PLAY" : "Database Offline";
         glyphLayout.setText(font, createText);
@@ -409,26 +411,26 @@ public class ProfileScreen extends ScreenAdapter {
 
         // Error message if any
         if (!errorMessage.isEmpty()) {
-            font.getData().setScale(0.85f);
+            font.getData().setScale(0.85f * fontFactor);
             font.setColor(GameConfig.COLOR_DANGER);
             font.draw(batch, errorMessage, inputX, createBtnY - 14f);
         }
 
         // Divider
-        font.getData().setScale(0.9f);
+        font.getData().setScale(0.9f * fontFactor);
         font.setColor(GameConfig.COLOR_TEXT_MUTED);
         glyphLayout.setText(font, "-- OR --");
         font.draw(batch, "-- OR --", leftColX + (leftColW - glyphLayout.width) * 0.5f, 155f);
 
         // Guest Button Text
-        font.getData().setScale(1.2f);
+        font.getData().setScale(1.2f * fontFactor);
         font.setColor(GameConfig.COLOR_ACCENT);
         glyphLayout.setText(font, ">> PLAY AS GUEST <<");
         font.draw(batch, ">> PLAY AS GUEST <<",
                 guestBtnX + (guestBtnW - glyphLayout.width) * 0.5f,
                 guestBtnY + (guestBtnH + glyphLayout.height) * 0.5f);
 
-        font.getData().setScale(0.82f);
+        font.getData().setScale(0.82f * fontFactor);
         font.setColor(GameConfig.COLOR_TEXT_MUTED);
         glyphLayout.setText(font, "Instant session without saving");
         font.draw(batch, "Instant session without saving",
@@ -436,13 +438,13 @@ public class ProfileScreen extends ScreenAdapter {
                 guestBtnY - 12f);
 
         // Right Panel Header
-        font.getData().setScale(1.25f);
+        font.getData().setScale(1.25f * fontFactor);
         font.setColor(isDbConnected ? GameConfig.COLOR_ACCENT : GameConfig.COLOR_TEXT_MUTED);
         font.draw(batch, "SAVED DRIVERS", rightColX + cardMargin, marginY + panelHeight - 22f);
 
         if (isDbConnected) {
             if (profiles.isEmpty()) {
-                font.getData().setScale(0.95f);
+                font.getData().setScale(0.95f * fontFactor);
                 font.setColor(GameConfig.COLOR_TEXT_MUTED);
                 font.draw(batch, "No profiles found in database.", rightColX + cardMargin, 280f);
                 font.draw(batch, "Create a new driver on the left to start!", rightColX + cardMargin, 255f);
@@ -453,11 +455,11 @@ public class ProfileScreen extends ScreenAdapter {
                     float cardX = rightColX + cardMargin;
                     float cardY = listStartY - (i * (cardH + cardSpacing));
 
-                    font.getData().setScale(1.15f);
+                    font.getData().setScale(1.15f * fontFactor);
                     font.setColor(GameConfig.COLOR_TEXT_PRIMARY);
                     font.draw(batch, "#" + (profileIndex + 1) + "  " + p.username(), cardX + 16f, cardY + 48f);
 
-                    font.getData().setScale(0.92f);
+                    font.getData().setScale(0.92f * fontFactor);
                     font.setColor(GameConfig.COLOR_ACCENT);
                     font.draw(batch, "Best: " + p.bestDistanceMeters() + " m", cardX + 16f, cardY + 22f);
 
@@ -466,7 +468,7 @@ public class ProfileScreen extends ScreenAdapter {
                 }
 
                 if (profiles.size() > MAX_VISIBLE_PROFILES) {
-                    font.getData().setScale(0.82f);
+                    font.getData().setScale(0.82f * fontFactor);
                     font.setColor(GameConfig.COLOR_TEXT_MUTED);
                     font.draw(batch, "Scroll for more (" + profiles.size() + " total)",
                             rightColX + cardMargin, marginY + 25f);
@@ -474,7 +476,7 @@ public class ProfileScreen extends ScreenAdapter {
             }
         } else {
             // Centered offline warning card inside Right Panel
-            font.getData().setScale(1.15f);
+            font.getData().setScale(1.15f * fontFactor);
             font.setColor(GameConfig.COLOR_DANGER);
             String dbTitle = "[!] DATABASE NOT FOUND";
             glyphLayout.setText(font, dbTitle);
@@ -482,7 +484,7 @@ public class ProfileScreen extends ScreenAdapter {
                     rightColX + (rightColW - glyphLayout.width) * 0.5f,
                     245f);
 
-            font.getData().setScale(0.92f);
+            font.getData().setScale(0.92f * fontFactor);
             font.setColor(GameConfig.COLOR_TEXT_PRIMARY);
             String line1 = "Could not connect to MySQL server.";
             glyphLayout.setText(font, line1);
@@ -497,7 +499,7 @@ public class ProfileScreen extends ScreenAdapter {
                     rightColX + (rightColW - glyphLayout.width) * 0.5f,
                     180f);
 
-            font.getData().setScale(0.95f);
+            font.getData().setScale(0.95f * fontFactor);
             font.setColor(GameConfig.COLOR_ACCENT);
             String line3 = ">> Select 'Play as Guest' on the left <<";
             glyphLayout.setText(font, line3);

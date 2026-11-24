@@ -98,7 +98,8 @@ public class SplashScreen extends ScreenAdapter {
         batch.setProjectionMatrix(viewport.getCamera().combined);
         batch.begin();
 
-        font.getData().setScale(2.4f);
+        float fontFactor = 15f / Math.max(12f, font.getCapHeight());
+        font.getData().setScale(2.4f * fontFactor);
         font.setColor(
                 GameConfig.COLOR_TEXT_PRIMARY.r,
                 GameConfig.COLOR_TEXT_PRIMARY.g,
@@ -109,7 +110,7 @@ public class SplashScreen extends ScreenAdapter {
         float teamY = GameConfig.VIRTUAL_HEIGHT * 0.56f;
         font.draw(batch, GameConfig.TEAM_NAME, teamX, teamY);
 
-        font.getData().setScale(1.1f);
+        font.getData().setScale(1.1f * fontFactor);
         font.setColor(
                 GameConfig.COLOR_ACCENT.r,
                 GameConfig.COLOR_ACCENT.g,
@@ -120,7 +121,7 @@ public class SplashScreen extends ScreenAdapter {
         float subY = teamY - 40f;
         font.draw(batch, GameConfig.TEAM_SUBTITLE, subX, subY);
 
-        font.getData().setScale(0.85f);
+        font.getData().setScale(0.85f * fontFactor);
         font.setColor(
                 GameConfig.COLOR_TEXT_MUTED.r,
                 GameConfig.COLOR_TEXT_MUTED.g,

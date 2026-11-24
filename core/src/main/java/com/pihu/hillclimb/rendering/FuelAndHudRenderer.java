@@ -136,7 +136,7 @@ public class FuelAndHudRenderer {
         float oldScaleY = font.getData().scaleY;
 
         // Top-right Best Distance readout matching reference image
-        font.getData().setScale(1.15f);
+        float fontFactor = 15f / Math.max(12f, font.getCapHeight()); font.getData().setScale(1.15f * fontFactor);
         String distText = "BEST: " + bestDistanceMeters + " m";
         layout.setText(font, distText);
         float distX = camera.viewportWidth - layout.width - 24f;
