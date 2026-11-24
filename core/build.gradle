@@ -1,3 +1,4 @@
+// Teman starting here: Added MariaDB driver and runMariaDbTest Gradle task
 [compileJava, compileTestJava]*.options*.encoding = 'UTF-8'
 eclipse.project.name = appName + '-core'
 
@@ -6,6 +7,7 @@ dependencies {
   api "com.badlogicgames.gdx:gdx:$gdxVersion"
 
   implementation files('../lib/mysql-connector-j-26.10.0.jar')
+  implementation 'org.mariadb.jdbc:mariadb-java-client:3.4.1'
 
   if(enableGraalNative == 'true') {
     implementation "io.github.berstanio:gdx-svmhelper-annotations:$graalHelperVersion"
@@ -17,7 +19,7 @@ jar {
 }
 tasks.register('runDatabaseTest', JavaExec) {
     group = 'application'
-    description = 'Tests the MySQL JDBC connection'
+    description = 'Tests the JDBC database connection'
 
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'com.pihu.hillclimb.database.DatabaseTest'
