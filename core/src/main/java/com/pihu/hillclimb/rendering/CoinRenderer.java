@@ -1,4 +1,4 @@
-// Teman starting here: Styled top-left HUD coin card matching reference with dark translucent box, gold border, coin icon, and crisp white font
+// Teman starting here: Styled top-left HUD coin card and coins with balanced, non-chunky typography matching reference games
 package com.pihu.hillclimb.rendering;
 
 import com.badlogic.gdx.Gdx;
@@ -159,7 +159,7 @@ public class CoinRenderer {
 
             float oldScaleX = font.getData().scaleX;
             float oldScaleY = font.getData().scaleY;
-            float fontFactor = 15f / Math.max(12f, font.getCapHeight()); font.getData().setScale(1.15f * fontFactor);
+            float fontFactor = 15f / Math.max(12f, font.getCapHeight()); font.getData().setScale(0.92f * fontFactor);
             layout.setText(font, ft.text);
 
             float textX = ft.x - layout.width / 2f;
@@ -216,7 +216,7 @@ public class CoinRenderer {
         batch.begin();
         float oldScaleX = font.getData().scaleX;
         float oldScaleY = font.getData().scaleY;
-        float fontFactor = 15f / Math.max(12f, font.getCapHeight()); font.getData().setScale(1.1f * fontFactor);
+        float fontFactor = 15f / Math.max(12f, font.getCapHeight()); font.getData().setScale(0.88f * fontFactor);
 
         String hudText = "COINS: " + totalCurrency;
         layout.setText(font, hudText);
@@ -328,17 +328,17 @@ public class CoinRenderer {
 
         float baseScale;
         if (text.length() >= 3) {
-            baseScale = (r / 15f) * 0.56f;
+            baseScale = (r / 15f) * 0.48f;
         } else if (text.length() == 2) {
-            baseScale = (r / 15f) * 0.72f;
+            baseScale = (r / 15f) * 0.60f;
         } else {
-            baseScale = (r / 15f) * 0.90f;
+            baseScale = (r / 15f) * 0.72f;
         }
 
         float fontFactor = 15f / Math.max(12f, font.getCapHeight()); font.getData().setScale(baseScale * fontFactor);
         layout.setText(font, text);
 
-        float maxAllowedWidth = r * 1.15f;
+        float maxAllowedWidth = r * 1.05f;
         if (layout.width > maxAllowedWidth) {
             baseScale *= (maxAllowedWidth / layout.width);
             font.getData().setScale(baseScale * fontFactor);

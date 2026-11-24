@@ -56,7 +56,8 @@ public class FuelAndHudRenderer {
         batch.begin();
         float oldScaleX = font.getData().scaleX;
         float oldScaleY = font.getData().scaleY;
-        font.getData().setScale(0.58f);
+        float fontFactorCan = 15f / Math.max(12f, font.getCapHeight());
+        font.getData().setScale(0.58f * fontFactorCan);
         font.setColor(Color.WHITE);
 
         for (FuelCan can : fuelManager.getFuelCans()) {
@@ -136,7 +137,8 @@ public class FuelAndHudRenderer {
         float oldScaleY = font.getData().scaleY;
 
         // Top-right Best Distance readout matching reference image
-        float fontFactor = 15f / Math.max(12f, font.getCapHeight()); font.getData().setScale(1.15f * fontFactor);
+        float fontFactor = 15f / Math.max(12f, font.getCapHeight());
+        font.getData().setScale(0.88f * fontFactor);
         String distText = "BEST: " + bestDistanceMeters + " m";
         layout.setText(font, distText);
         float distX = camera.viewportWidth - layout.width - 24f;
@@ -147,7 +149,7 @@ public class FuelAndHudRenderer {
 
         // Blinking LOW FUEL alert above dashboard OR Out of Fuel restart banner
         if (fuelManager.isOutOfFuel()) {
-            font.getData().setScale(1.45f);
+            font.getData().setScale(1.25f * fontFactor);
             String gameOverText = "OUT OF FUEL! Press R to Restart";
             layout.setText(font, gameOverText);
             float centerX = (camera.viewportWidth - layout.width) * 0.5f;
@@ -156,7 +158,7 @@ public class FuelAndHudRenderer {
             font.setColor(1.0f, 0.32f, 0.25f, 1f);
             font.draw(batch, layout, centerX, centerY);
         } else if (fuelPct <= 0.22f && MathUtils.sin(animTime * 10f) > 0f) {
-            font.getData().setScale(1.1f);
+            font.getData().setScale(0.95f * fontFactor);
             String lowText = "LOW FUEL!";
             layout.setText(font, lowText);
             font.setColor(1.0f, 0.28f, 0.22f, 1f);

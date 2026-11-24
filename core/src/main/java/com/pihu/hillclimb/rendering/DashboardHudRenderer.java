@@ -102,27 +102,30 @@ public class DashboardHudRenderer {
         batch.begin();
 
         // RPM Dial text
-        float fontFactor = 15f / Math.max(12f, font.getCapHeight()); font.getData().setScale(0.70f * fontFactor);
+        float fontFactor = 15f / Math.max(12f, font.getCapHeight());
+        font.getData().setScale(0.65f * fontFactor);
         font.setColor(Color.WHITE);
         drawCenteredText("RPM", 322.5f, 56.0f);
 
+        font.getData().setScale(0.78f * fontFactor);
         font.setColor(new Color(1f, 0.85f, 0.2f, 1f)); // Golden distance text inside RPM dial
         drawCenteredText(distanceMeters + "m", 322.5f, 28.0f);
 
         // Fuel Dial text
-        font.getData().setScale(0.58f * fontFactor);
+        font.getData().setScale(0.52f * fontFactor);
         font.setColor(new Color(0.95f, 0.35f, 0.35f, 1f));
         drawCenteredText("E", 385.0f, 24.0f);
         font.setColor(Color.WHITE);
         drawCenteredText("F", 415.0f, 24.0f);
 
         // Speed Dial text
-        font.getData().setScale(0.68f * fontFactor);
+        font.getData().setScale(0.65f * fontFactor);
         font.setColor(Color.WHITE);
         drawCenteredText("SPEED", 477.5f, 56.0f);
 
         // Numerical speed readout inside SPEED dial in cyan
         int displaySpeed = Math.max(0, Math.round(Math.abs(car.getSpeed()) / 25f));
+        font.getData().setScale(0.78f * fontFactor);
         font.setColor(new Color(0.35f, 0.85f, 0.95f, 1f));
         drawCenteredText(String.valueOf(displaySpeed), 477.5f, 28.0f);
 

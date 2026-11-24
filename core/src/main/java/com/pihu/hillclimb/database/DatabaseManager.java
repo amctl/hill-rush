@@ -1,6 +1,8 @@
-// Teman starting here: Simplified database manager with directly editable URL, username, and password
+// Teman starting here: Non-blocking database manager with editable credentials and instant offline socket probe
 package com.pihu.hillclimb.database;
 
+import java.net.InetSocketAddress;
+import java.net.Socket;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -41,6 +43,15 @@ public class DatabaseManager {
         long now = System.currentTimeMillis();
         if (cachedConnectionState != null && (now - lastCheckTimestamp) < CHECK_CACHE_DURATION_MS) {
             return cachedConnectionState;
+        }
+
+        // Instant socket pre-check to prevent blocking the game loop if MariaDB server is offline
+        try (Socket s = new Socket()) {
+            s.connect(new InetSocketAddress("127.0.0.1", 3306), 300);
+        } catch (Exception ex) {
+            cachedConnectionState = false;
+            lastCheckTimestamp = now;
+            return false;
         }
 
         try (Connection conn = getConnection()) {
