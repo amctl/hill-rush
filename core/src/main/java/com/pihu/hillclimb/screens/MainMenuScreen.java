@@ -1,4 +1,4 @@
-// Teman starting here: Removed subtitle and restyled main menu title and buttons with layered arcade-racing typography
+// Teman starting here: Restyled main menu title, buttons, and added F11 fullscreen toggle
 package com.pihu.hillclimb.screens;
 
 import com.badlogic.gdx.Gdx;
@@ -169,6 +169,15 @@ public class MainMenuScreen extends ScreenAdapter {
         font.getData().setScale(1.0f);
         font.setColor(Color.WHITE);
         batch.end();
+
+        // F11 fullscreen toggle
+        if (Gdx.input.isKeyJustPressed(Input.Keys.F11)) {
+            if (Gdx.graphics.isFullscreen()) {
+                Gdx.graphics.setWindowedMode((int) GameConfig.VIRTUAL_WIDTH, (int) GameConfig.VIRTUAL_HEIGHT);
+            } else {
+                Gdx.graphics.setFullscreenMode(Gdx.graphics.getDisplayMode());
+            }
+        }
 
         // 4. Input Handling
         if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {

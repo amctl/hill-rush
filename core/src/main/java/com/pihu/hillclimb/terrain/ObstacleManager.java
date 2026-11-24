@@ -24,7 +24,7 @@ public final class ObstacleManager {
     public void update(TerrainWorld terrain, float targetEndX, float cullBeforeX) {
         // 1. Spawn new rocks ahead of the camera
         while (nextSpawnX < targetEndX) {
-            float radius = MathUtils.random(14f, 24f);
+            float radius = MathUtils.random(14f, 18f);
             float groundY = terrain.getHeightAt(nextSpawnX);
             // Embed the bottom 35% of the rock into the dirt so it looks natural
             float rockY = groundY + (radius * 0.65f);

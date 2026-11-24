@@ -1,4 +1,4 @@
-// Teman starting here: Crisp top-right BEST distance HUD readout matching reference image
+// Teman starting here: Centered game over banners (DRIVER DOWN and OUT OF FUEL) and top-right BEST distance HUD
 package com.pihu.hillclimb.rendering;
 
 import com.badlogic.gdx.graphics.Color;
@@ -114,11 +114,16 @@ public class FuelAndHudRenderer {
     }
 
     public void renderHUD(FuelManager fuelManager, int distanceMeters, int bestDistanceMeters) {
+        renderHUD(fuelManager, distanceMeters, bestDistanceMeters, false);
+    }
+
+    public void renderHUD(FuelManager fuelManager, int distanceMeters, int bestDistanceMeters, boolean driverCrashed) {
         hudMatrix.setToOrtho2D(0, 0, camera.viewportWidth, camera.viewportHeight);
         float fuelPct = fuelManager.getFuelPercentage();
+        boolean isGameOver = fuelManager.isOutOfFuel() || driverCrashed;
 
-        // Draw high-contrast banner behind OUT OF FUEL alert
-        if (fuelManager.isOutOfFuel()) {
+        // Draw high-contrast banner behind OUT OF FUEL or DRIVER DOWN alert
+        if (isGameOver) {
             Gdx.gl.glEnable(GL20.GL_BLEND);
             Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
             shapeRenderer.setProjectionMatrix(hudMatrix);
@@ -147,11 +152,20 @@ public class FuelAndHudRenderer {
         font.setColor(Color.WHITE);
         font.draw(batch, layout, distX, distY);
 
-        // Blinking LOW FUEL alert above dashboard OR Out of Fuel restart banner
+        // Blinking LOW FUEL alert above dashboard OR Out of Fuel / Driver Down restart banner
         if (fuelManager.isOutOfFuel()) {
             font.getData().setScale(1.25f * fontFactor);
             String gameOverText = "OUT OF FUEL! Press R to Restart";
             layout.setText(font, gameOverText);
+            float centerX = (camera.viewportWidth - layout.width) * 0.5f;
+            float centerY = camera.viewportHeight * 0.58f + 4f;
+
+            font.setColor(1.0f, 0.32f, 0.25f, 1f);
+            font.draw(batch, layout, centerX, centerY);
+        } else if (driverCrashed) {
+            font.getData().setScale(1.25f * fontFactor);
+            String crashText = "DRIVER DOWN! Press R to Restart";
+            layout.setText(font, crashText);
             float centerX = (camera.viewportWidth - layout.width) * 0.5f;
             float centerY = camera.viewportHeight * 0.58f + 4f;
 

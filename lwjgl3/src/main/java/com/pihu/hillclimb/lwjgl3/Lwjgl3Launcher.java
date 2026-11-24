@@ -1,4 +1,4 @@
-// Teman starting here: Configured window resolution to 800x450 to fix game scaling and aspect ratio
+// Teman starting here: Added fullscreen mode support via system property and display mode configuration
 package com.pihu.hillclimb.lwjgl3;
 
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
@@ -23,8 +23,11 @@ public class Lwjgl3Launcher {
         configuration.useVsync(true);
         configuration.setForegroundFPS(Lwjgl3ApplicationConfiguration.getDisplayMode().refreshRate + 1);
 
-        // Fixed 16:9 widescreen matching HUD and GameCamera coordinates
-        configuration.setWindowedMode((int) GameConfig.VIRTUAL_WIDTH, (int) GameConfig.VIRTUAL_HEIGHT);
+        if (Boolean.getBoolean("fullscreen") || "fullscreen".equalsIgnoreCase(System.getProperty("mode"))) {
+            configuration.setFullscreenMode(Lwjgl3ApplicationConfiguration.getDisplayMode());
+        } else {
+            configuration.setWindowedMode((int) GameConfig.VIRTUAL_WIDTH, (int) GameConfig.VIRTUAL_HEIGHT);
+        }
         configuration.setWindowIcon("libgdx128.png", "libgdx64.png", "libgdx32.png", "libgdx16.png");
 
         return configuration;

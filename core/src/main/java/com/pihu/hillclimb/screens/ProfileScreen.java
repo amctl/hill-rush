@@ -1,7 +1,8 @@
-// Teman starting here: Added scenic translucent hill and car backdrop to profile screen with FitViewport scaling
+// Teman starting here: Profile screen with FitViewport scaling, dark letterboxing, and F11 fullscreen toggle
 package com.pihu.hillclimb.screens;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.ScreenAdapter;
@@ -172,6 +173,15 @@ public class ProfileScreen extends ScreenAdapter {
         if (errorTimer > 0) {
             errorTimer -= delta;
             if (errorTimer <= 0) errorMessage = "";
+        }
+
+        // F11 fullscreen toggle
+        if (Gdx.input.isKeyJustPressed(Input.Keys.F11)) {
+            if (Gdx.graphics.isFullscreen()) {
+                Gdx.graphics.setWindowedMode((int) GameConfig.VIRTUAL_WIDTH, (int) GameConfig.VIRTUAL_HEIGHT);
+            } else {
+                Gdx.graphics.setFullscreenMode(Gdx.graphics.getDisplayMode());
+            }
         }
 
         if (Gdx.input.isKeyJustPressed(Input.Keys.F12)) {

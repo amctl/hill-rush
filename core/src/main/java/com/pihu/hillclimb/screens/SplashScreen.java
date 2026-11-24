@@ -1,4 +1,4 @@
-// Teman starting here: Added scenic translucent hill and car backdrop to splash screen with FitViewport scaling
+// Teman starting here: Splash screen with FitViewport scaling, dark letterboxing, and F11 fullscreen toggle
 package com.pihu.hillclimb.screens;
 
 import com.badlogic.gdx.Gdx;
@@ -65,6 +65,15 @@ public class SplashScreen extends ScreenAdapter {
         } else if (!capturedScreenshot && timer >= 0.15f) {
             capturedScreenshot = true;
             ScreenshotHelper.capture("/home/Teman/.gemini/antigravity-cli/brain/664796c4-47e0-40d0-acd0-61ac278ad8c3/splash_screen.png");
+        }
+
+        // F11 fullscreen toggle
+        if (Gdx.input.isKeyJustPressed(Input.Keys.F11)) {
+            if (Gdx.graphics.isFullscreen()) {
+                Gdx.graphics.setWindowedMode((int) GameConfig.VIRTUAL_WIDTH, (int) GameConfig.VIRTUAL_HEIGHT);
+            } else {
+                Gdx.graphics.setFullscreenMode(Gdx.graphics.getDisplayMode());
+            }
         }
 
         if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)

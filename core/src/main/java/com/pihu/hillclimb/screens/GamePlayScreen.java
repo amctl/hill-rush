@@ -1,4 +1,4 @@
-// Teman starting here: Extracted gameplay loop, Box2D physics, car, coins, obstacles, and HUD with FitViewport scaling
+// Teman starting here: Centered driver down banner, driver crash progress saving, F11 fullscreen toggle, and dark letterboxing
 package com.pihu.hillclimb.screens;
 
 import com.badlogic.gdx.Gdx;
@@ -93,10 +93,18 @@ public class GamePlayScreen extends ScreenAdapter {
     private final Vector2 rearWheelPos = new Vector2();
     private boolean autoScreenshotTaken = false;
     private float gameplayTime = 0f;
+    private Viewport viewport;
 
     public GamePlayScreen(HillClimbGame game, PlayerProgressData.Progress playerProfile) {
         this.game = game;
         this.playerProfile = playerProfile;
+    }
+
+    @Override
+    public void resize(int width, int height) {
+        if (viewport != null) {
+            viewport.update(width, height, true);
+        }
     }
 
     @Override
@@ -109,6 +117,7 @@ public class GamePlayScreen extends ScreenAdapter {
         this.bestDistanceMeters = playerProfile.bestDistanceMeters();
 
         gameCamera = new GameCamera(GameConfig.VIRTUAL_WIDTH, GameConfig.VIRTUAL_HEIGHT);
+        viewport = new FitViewport(GameConfig.VIRTUAL_WIDTH, GameConfig.VIRTUAL_HEIGHT, gameCamera.getCamera());
         physics = new GamePhysics();
         gameCamera.update(400f, 225f);
 
@@ -202,6 +211,15 @@ public class GamePlayScreen extends ScreenAdapter {
     public void render(float deltaTime) {
         gameplayTime += deltaTime;
 
+        // F11 fullscreen toggle
+        if (Gdx.input.isKeyJustPressed(Input.Keys.F11)) {
+            if (Gdx.graphics.isFullscreen()) {
+                Gdx.graphics.setWindowedMode((int) GameConfig.VIRTUAL_WIDTH, (int) GameConfig.VIRTUAL_HEIGHT);
+            } else {
+                Gdx.graphics.setFullscreenMode(Gdx.graphics.getDisplayMode());
+            }
+        }
+
         if (Gdx.input.isKeyJustPressed(Input.Keys.F12)) {
             ScreenshotHelper.capture("/home/Teman/.gemini/antigravity-cli/brain/664796c4-47e0-40d0-acd0-61ac278ad8c3/gameplay_screen.png");
         }
@@ -238,7 +256,10 @@ public class GamePlayScreen extends ScreenAdapter {
         if (car.isFlippedAndCrashed()) {
             crashTimer += deltaTime;
             if (crashTimer >= 0.35f) {
-                driverCrashed = true;
+                if (!driverCrashed) {
+                    driverCrashed = true;
+                    saveProgressIfNeeded();
+                }
             }
         } else {
             crashTimer = 0f;
@@ -253,10 +274,27 @@ public class GamePlayScreen extends ScreenAdapter {
             showDebugPoints = !showDebugPoints;
         }
 
-        ScreenUtils.clear(0.42f, 0.72f, 0.94f, 1f);
+        // 1. Clear letterbox margins with dark background (no bright blue bars on 16:10)
+        ScreenUtils.clear(GameConfig.COLOR_BG_DARK.r, GameConfig.COLOR_BG_DARK.g, GameConfig.COLOR_BG_DARK.b, 1f);
+
+        if (viewport != null) {
+            viewport.apply();
+        }
 
         Vector2 carPos = car.getPosition();
         gameCamera.follow(carPos, deltaTime);
+
+        // 2. Draw scenic sky color contained within the game camera
+        shapeRenderer.setProjectionMatrix(gameCamera.getCamera().combined);
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+        shapeRenderer.setColor(0.42f, 0.72f, 0.94f, 1f);
+        float camW = gameCamera.getCamera().viewportWidth * gameCamera.getCamera().zoom + 80f;
+        float camH = gameCamera.getCamera().viewportHeight * gameCamera.getCamera().zoom + 80f;
+        shapeRenderer.rect(
+                gameCamera.getCamera().position.x - camW * 0.5f,
+                gameCamera.getCamera().position.y - camH * 0.5f,
+                camW, camH);
+        shapeRenderer.end();
 
         terrainWorldManager.updateTerrain(
                 gameCamera.getCamera().position.x,
@@ -322,6 +360,9 @@ public class GamePlayScreen extends ScreenAdapter {
             driverCrashed = false;
             crashTimer = 0f;
             distanceMeters = 0;
+            progressSaveAttempted = false;
+            progressChanged = false;
+            coinsEarnedThisSession = 0;
             Vector2 resetPos = car.getPosition();
             gameCamera.update(resetPos.x + 120f, resetPos.y - 15f);
         }
@@ -347,22 +388,8 @@ public class GamePlayScreen extends ScreenAdapter {
         }
 
         coinRenderer.renderHUD(totalCoins);
-        fuelAndHudRenderer.renderHUD(fuelManager, distanceMeters, bestDistanceMeters);
+        fuelAndHudRenderer.renderHUD(fuelManager, distanceMeters, bestDistanceMeters, driverCrashed);
         dashboardHudRenderer.render(car, fuelManager, distanceMeters, rawGas, rawBrake);
-
-        if (driverCrashed && !fuelManager.isOutOfFuel()) {
-            screenProjection.setToOrtho2D(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
-            batch.setProjectionMatrix(screenProjection);
-            batch.begin();
-            font.setColor(Color.SCARLET);
-            font.getData().setScale(2.0f);
-            font.draw(batch, "DRIVER DOWN! Press R to Restart",
-                    Gdx.graphics.getWidth() * 0.5f - 195f,
-                    Gdx.graphics.getHeight() * 0.62f);
-            font.getData().setScale(1.0f);
-            font.setColor(Color.WHITE);
-            batch.end();
-        }
     }
 
     private void saveProgressIfNeeded() {

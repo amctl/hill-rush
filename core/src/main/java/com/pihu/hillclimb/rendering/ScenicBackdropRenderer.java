@@ -1,4 +1,4 @@
-// Teman starting here: Reusable scenic backdrop renderer drawing the game's hills and vehicle with a dark translucent veil
+// Teman starting here: Reusable scenic backdrop renderer with dark letterbox clearing and sky viewport containment
 package com.pihu.hillclimb.rendering;
 
 import com.badlogic.gdx.Gdx;
@@ -72,15 +72,26 @@ public class ScenicBackdropRenderer {
      * Renders the peaceful hills and vehicle without any HUD, overlaid with a translucent veil.
      */
     public void render(Viewport viewport) {
-        // 1. Clear with scenic sky color
-        ScreenUtils.clear(0.42f, 0.72f, 0.94f, 1.0f);
+        // 1. Clear full window with dark UI background so letterbox margins on 16:10 never show blue bars
+        ScreenUtils.clear(GameConfig.COLOR_BG_DARK.r, GameConfig.COLOR_BG_DARK.g, GameConfig.COLOR_BG_DARK.b, 1.0f);
 
-        // 2. Render scenic world layers (environment, terrain, vehicle)
+        if (viewport != null) {
+            viewport.apply();
+        }
+
+        // 2. Draw scenic sky color contained within the viewport
+        shapeRenderer.setProjectionMatrix(viewport.getCamera().combined);
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+        shapeRenderer.setColor(0.42f, 0.72f, 0.94f, 1.0f);
+        shapeRenderer.rect(0, 0, GameConfig.VIRTUAL_WIDTH, GameConfig.VIRTUAL_HEIGHT);
+        shapeRenderer.end();
+
+        // 3. Render scenic world layers (environment, terrain, vehicle)
         environmentRenderer.render();
         terrainRenderer.render();
         carRenderer.render(car);
 
-        // 3. Render dark translucent veil over the scenic backdrop
+        // 4. Render dark translucent veil over the scenic backdrop
         Gdx.gl.glEnable(GL20.GL_BLEND);
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
         shapeRenderer.setProjectionMatrix(viewport.getCamera().combined);
