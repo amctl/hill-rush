@@ -1,4 +1,4 @@
-// Teman starting here: Added MariaDB driver and runMariaDbTest Gradle task
+// Added MariaDB driver and runMariaDbTest Gradle task
 [compileJava, compileTestJava]*.options*.encoding = 'UTF-8'
 eclipse.project.name = appName + '-core'
 

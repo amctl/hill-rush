@@ -1,4 +1,4 @@
-// Teman starting here: Enhanced database connection test with product and player diagnostics
+// Enhanced database connection test with product and player diagnostics
 package com.pihu.hillclimb.database;
 
 import java.sql.Connection;

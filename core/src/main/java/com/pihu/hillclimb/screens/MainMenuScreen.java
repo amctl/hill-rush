@@ -1,4 +1,4 @@
-// Teman starting here: Restyled main menu title, buttons, and added F11 fullscreen toggle
+// Restyled main menu title, buttons, and added F11 fullscreen toggle
 package com.pihu.hillclimb.screens;
 
 import com.badlogic.gdx.Gdx;

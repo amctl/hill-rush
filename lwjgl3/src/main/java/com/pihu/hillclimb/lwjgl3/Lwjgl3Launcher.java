@@ -1,4 +1,4 @@
-// Teman starting here: Added fullscreen mode support via system property and display mode configuration
+// Added fullscreen mode support via system property and display mode configuration
 package com.pihu.hillclimb.lwjgl3;
 
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;

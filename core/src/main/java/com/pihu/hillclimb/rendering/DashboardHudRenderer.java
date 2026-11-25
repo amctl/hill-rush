@@ -1,4 +1,4 @@
-// Teman starting here: Rescaled and repositioned analog dashboard meters (RPM, Fuel E/F, Speed) according to exact proportions of reference image
+// Rescaled and repositioned analog dashboard meters (RPM, Fuel E/F, Speed) according to exact proportions of reference image
 package com.pihu.hillclimb.rendering;
 
 import com.badlogic.gdx.Gdx;

@@ -1,4 +1,4 @@
-// Teman starting here: Styled top-left HUD coin card and coins with balanced, non-chunky typography matching reference games
+//Styled top-left HUD coin card and coins with balanced, non-chunky typography matching reference games
 package com.pihu.hillclimb.rendering;
 
 import com.badlogic.gdx.Gdx;

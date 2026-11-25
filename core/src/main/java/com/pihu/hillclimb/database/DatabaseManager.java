@@ -1,6 +1,7 @@
-// Teman starting here: Non-blocking database manager with editable credentials and instant offline socket probe
+// Non-blocking database manager with editable credentials and instant offline socket probe
 package com.pihu.hillclimb.database;
 
+import com.pihu.hillclimb.GameConfig;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.sql.Connection;
@@ -10,42 +11,33 @@ import java.sql.Statement;
 
 public class DatabaseManager {
 
-    // =========================================================================
-    // Edit URL directly: default is "jdbc:mysql".
-    // You can switch to "jdbc:mariadb" or change host/port/database anytime.
-    // =========================================================================
     public static final String URL =
-            "jdbc:mariadb://localhost:3306/hillclimb?connectTimeout=2000&socketTimeout=3000";
+            "jdbc:mysql://127.0.0.1:3306/hillclimb?connectTimeout=2000&socketTimeout=3000";
+    // For MariaDB, comment out the MySQL URL above and use this URL instead:
     // public static final String URL =
     //         "jdbc:mariadb://localhost:3306/hillclimb?connectTimeout=2000&socketTimeout=3000";
 
-    // Edit Username here:
-    public static final String USERNAME = "hillclimb_user";
+    public static final String USERNAME = "root";
 
-    // Edit Password here directly:
-    public static final String PASSWORD = "hillclimb123";
+    public static final String PASSWORD = System.getenv(GameConfig.ENV_MYSQL_PASSWORD);
 
     private static Boolean cachedConnectionState = null;
     private static long lastCheckTimestamp = 0L;
     private static final long CHECK_CACHE_DURATION_MS = 5000L; // 5-second recheck cache
 
-    /**
-     * Establishes a database connection using the configured URL and credentials.
-     */
     public static Connection getConnection() throws SQLException {
+        if (PASSWORD == null || PASSWORD.isBlank()) {
+            throw new SQLException(GameConfig.ENV_MYSQL_PASSWORD + " environment variable is not set");
+        }
         return DriverManager.getConnection(URL, USERNAME, PASSWORD);
     }
 
-    /**
-     * Non-blocking or quick timeout check to determine if the database is reachable.
-     */
     public static synchronized boolean isDatabaseConnected() {
         long now = System.currentTimeMillis();
         if (cachedConnectionState != null && (now - lastCheckTimestamp) < CHECK_CACHE_DURATION_MS) {
             return cachedConnectionState;
         }
 
-        // Instant socket pre-check to prevent blocking the game loop if MariaDB server is offline
         try (Socket s = new Socket()) {
             s.connect(new InetSocketAddress("127.0.0.1", 3306), 300);
         } catch (Exception ex) {

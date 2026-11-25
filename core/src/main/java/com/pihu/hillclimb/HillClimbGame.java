@@ -1,4 +1,4 @@
-// Teman starting here: Converted HillClimbGame to extend com.badlogic.gdx.Game with screen transition handlers, shared scenic backdrop, and smooth high-resolution custom font (game_font.fnt)
+//Converted HillClimbGame to extend com.badlogic.gdx.Game with screen transition handlers, shared scenic backdrop, and smooth high-resolution custom font (game_font.fnt)
 package com.pihu.hillclimb;
 
 import com.badlogic.gdx.Game;
