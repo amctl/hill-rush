@@ -1,4 +1,4 @@
-// Teman starting here: Reusable scenic backdrop renderer with dark letterbox clearing and sky viewport containment
+// Reusable scenic backdrop renderer with dark letterbox clearing and sky viewport containment
 package com.pihu.hillclimb.rendering;
 
 import com.badlogic.gdx.Gdx;

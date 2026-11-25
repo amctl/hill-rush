@@ -1,4 +1,4 @@
-// Teman starting here: Splash screen with FitViewport scaling, dark letterboxing, and F11 fullscreen toggle
+//Splash screen with FitViewport scaling, dark letterboxing, and F11 fullscreen toggle
 package com.pihu.hillclimb.screens;
 
 import com.badlogic.gdx.Gdx;

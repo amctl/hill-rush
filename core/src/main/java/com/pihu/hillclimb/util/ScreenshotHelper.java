@@ -1,4 +1,4 @@
-// Teman starting here: Added ScreenshotHelper to capture in-game backbuffer frames to PNG files
+//Added ScreenshotHelper to capture in-game backbuffer frames to PNG files
 package com.pihu.hillclimb.util;
 
 import com.badlogic.gdx.Gdx;

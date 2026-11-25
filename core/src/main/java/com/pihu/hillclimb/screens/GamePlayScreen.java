@@ -1,4 +1,4 @@
-// Teman starting here: Centered driver down banner, driver crash progress saving, F11 fullscreen toggle, and dark letterboxing
+// Centered driver down banner, driver crash progress saving, F11 fullscreen toggle, and dark letterboxing
 package com.pihu.hillclimb.screens;
 
 import com.badlogic.gdx.Gdx;

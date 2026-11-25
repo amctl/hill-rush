@@ -1,4 +1,4 @@
-// Teman starting here: Central game configuration constants for easy customization
+// Central game configuration constants for easy customization
 package com.pihu.hillclimb;
 
 import com.badlogic.gdx.graphics.Color;

@@ -1,4 +1,4 @@
-// Teman starting here: Added player profile queries, unique username validation, and guest profile support
+//Added player profile queries, unique username validation, and guest profile support
 package com.pihu.hillclimb.database;
 
 import java.sql.Connection;
@@ -11,9 +11,6 @@ import java.util.List;
 
 public final class PlayerProgressData {
 
-    /**
-     * Representation of a player profile with high score and total coins.
-     */
     public record Progress(
             int playerId,
             String username,
@@ -21,15 +18,11 @@ public final class PlayerProgressData {
             int bestDistanceMeters,
             boolean isGuest) {
 
-        // Backward compatibility constructor for existing calls
         public Progress(int playerId, int totalCoins, int bestDistanceMeters) {
             this(playerId, "Player", totalCoins, bestDistanceMeters, false);
         }
     }
 
-    /**
-     * Creates an in-memory guest profile for offline or instant play.
-     */
     public static Progress createGuestProfile() {
         return new Progress(-1, "Guest", 0, 0, true);
     }

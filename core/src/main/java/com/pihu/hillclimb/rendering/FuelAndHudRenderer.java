@@ -1,4 +1,4 @@
-// Teman starting here: Centered game over banners (DRIVER DOWN and OUT OF FUEL) and top-right BEST distance HUD
+// Centered game over banners (DRIVER DOWN and OUT OF FUEL) and top-right BEST distance HUD
 package com.pihu.hillclimb.rendering;
 
 import com.badlogic.gdx.graphics.Color;

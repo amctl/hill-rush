@@ -1,5 +1,5 @@
 
-// Teman starting here: Adjusted camera vertical offset so car path and terrain stay safely above dashboard dials at all times
+// Adjusted camera vertical offset so car path and terrain stay safely above dashboard dials at all times
 package com.pihu.hillclimb;
 
 import com.badlogic.gdx.graphics.OrthographicCamera;
