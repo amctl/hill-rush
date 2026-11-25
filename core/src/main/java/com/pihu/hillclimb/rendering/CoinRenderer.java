@@ -159,15 +159,16 @@ public class CoinRenderer {
 
             float oldScaleX = font.getData().scaleX;
             float oldScaleY = font.getData().scaleY;
-            float fontFactor = 15f / Math.max(12f, font.getCapHeight()); font.getData().setScale(0.92f * fontFactor);
-            layout.setText(font, ft.text);
-
-            float textX = ft.x - layout.width / 2f;
-            float textY = currentY + layout.height / 2f;
+            float fontFactor = 15f / Math.max(12f, font.getCapHeight());
+            font.getData().setScale(0.92f * fontFactor);
 
             // Clean flat floating text without shadows matching reference image
             tempColor.set(ft.color.r, ft.color.g, ft.color.b, alpha);
             font.setColor(tempColor);
+            layout.setText(font, ft.text);
+
+            float textX = ft.x - layout.width / 2f;
+            float textY = currentY + layout.height / 2f;
             font.draw(batch, layout, textX, textY);
 
             font.getData().setScale(oldScaleX, oldScaleY);
@@ -179,52 +180,33 @@ public class CoinRenderer {
     public void renderHUD(int totalCurrency) {
         hudMatrix.setToOrtho2D(0, 0, camera.viewportWidth, camera.viewportHeight);
 
-        float boxX = 18f;
-        float boxY = camera.viewportHeight - 48f;
-        float boxW = 185f;
-        float boxH = 38f;
-
-        Gdx.gl.glEnable(GL20.GL_BLEND);
-        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+        float coinX = 34f;
+        float coinY = camera.viewportHeight - 27f;
 
         shapeRenderer.setProjectionMatrix(hudMatrix);
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-
-        // Dark slate-grey translucent card background
-        shapeRenderer.setColor(0.20f, 0.25f, 0.30f, 0.85f);
-        shapeRenderer.rect(boxX, boxY, boxW, boxH);
-
-        // Mini coin icon inside the card on the left
-        float coinX = boxX + 22f;
-        float coinY = boxY + boxH * 0.5f;
         drawCoinBase(coinX, coinY, 13f);
         drawCoinRim(coinX, coinY, 13f);
         drawCoinFace(coinX, coinY, 13f, 1);
         drawCoinHighlights(coinX, coinY, 13f);
         shapeRenderer.end();
 
-        // Elegant gold card border
-        shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
-        shapeRenderer.setColor(0.85f, 0.68f, 0.28f, 0.80f);
-        shapeRenderer.rect(boxX, boxY, boxW, boxH);
-        shapeRenderer.end();
-
-        Gdx.gl.glDisable(GL20.GL_BLEND);
-
         batch.setProjectionMatrix(hudMatrix);
         batch.setColor(Color.WHITE);
         batch.begin();
         float oldScaleX = font.getData().scaleX;
         float oldScaleY = font.getData().scaleY;
-        float fontFactor = 15f / Math.max(12f, font.getCapHeight()); font.getData().setScale(0.88f * fontFactor);
+        float fontFactor = 15f / Math.max(12f, font.getCapHeight());
+        font.getData().setScale(0.88f * fontFactor);
+        font.setColor(Color.WHITE);
 
         String hudText = "COINS: " + totalCurrency;
         layout.setText(font, hudText);
 
-        font.setColor(Color.WHITE);
-        font.draw(batch, hudText, boxX + 44f, boxY + (boxH + layout.height) * 0.5f);
+        font.draw(batch, layout, coinX + 20f, coinY + layout.height * 0.5f);
 
         font.getData().setScale(oldScaleX, oldScaleY);
+        font.setColor(Color.WHITE);
         batch.end();
     }
 
@@ -335,7 +317,10 @@ public class CoinRenderer {
             baseScale = (r / 15f) * 0.72f;
         }
 
-        float fontFactor = 15f / Math.max(12f, font.getCapHeight()); font.getData().setScale(baseScale * fontFactor);
+        // Set font color before building GlyphLayout so prior draw calls cannot tint the coin text
+        font.setColor(Color.WHITE);
+        float fontFactor = 15f / Math.max(12f, font.getCapHeight());
+        font.getData().setScale(baseScale * fontFactor);
         layout.setText(font, text);
 
         float maxAllowedWidth = r * 1.05f;
@@ -349,7 +334,6 @@ public class CoinRenderer {
         float textY = y + layout.height / 2f;
 
         // Normal flat white text without shadows matching reference image
-        font.setColor(Color.WHITE);
         font.draw(batch, layout, textX, textY);
 
         font.getData().setScale(oldScaleX, oldScaleY);

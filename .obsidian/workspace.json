@@ -1,0 +1,212 @@
+{
+  "main": {
+    "id": "ab5f52f4508e29b1",
+    "type": "split",
+    "children": [
+      {
+        "id": "fe6d655709ea9688",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "ccb52a18aa13382d",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "PROJECT_GUIDE.md",
+                "mode": "preview",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "PROJECT_GUIDE"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": {
+    "id": "305751c5499b2a89",
+    "type": "split",
+    "children": [
+      {
+        "id": "e116d9c7957bf47e",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "8abc1e22e9c29c0d",
+            "type": "leaf",
+            "state": {
+              "type": "file-explorer",
+              "state": {
+                "sortOrder": "alphabetical",
+                "autoReveal": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-folder-closed",
+              "title": "Files"
+            }
+          },
+          {
+            "id": "29d916ab6bf4962d",
+            "type": "leaf",
+            "state": {
+              "type": "search",
+              "state": {
+                "query": "",
+                "matchingCase": false,
+                "explainSearch": false,
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical"
+              },
+              "icon": "lucide-search",
+              "title": "Search"
+            }
+          },
+          {
+            "id": "c8194da600945286",
+            "type": "leaf",
+            "state": {
+              "type": "bookmarks",
+              "state": {
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-bookmark",
+              "title": "Bookmarks"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300,
+    "collapsed": true
+  },
+  "right": {
+    "id": "14e17b225e01c114",
+    "type": "split",
+    "children": [
+      {
+        "id": "067efc6d616369bd",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "a4fb17a5c51c1bcd",
+            "type": "leaf",
+            "state": {
+              "type": "backlink",
+              "state": {
+                "file": "PROJECT_GUIDE.md",
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical",
+                "showSearch": false,
+                "searchQuery": "",
+                "backlinkCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-coming-in",
+              "title": "Backlinks"
+            }
+          },
+          {
+            "id": "c777106875803111",
+            "type": "leaf",
+            "state": {
+              "type": "outgoing-link",
+              "state": {
+                "file": "PROJECT_GUIDE.md",
+                "linksCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-going-out",
+              "title": "Outgoing links"
+            }
+          },
+          {
+            "id": "2d6a909d7cb168b5",
+            "type": "leaf",
+            "state": {
+              "type": "tag",
+              "state": {
+                "sortOrder": "frequency",
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "Tags"
+            }
+          },
+          {
+            "id": "6c620fed087f27fa",
+            "type": "leaf",
+            "state": {
+              "type": "all-properties",
+              "state": {
+                "sortOrder": "frequency",
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-archive",
+              "title": "All properties"
+            }
+          },
+          {
+            "id": "f86da0826e592372",
+            "type": "leaf",
+            "state": {
+              "type": "outline",
+              "state": {
+                "file": "PROJECT_GUIDE.md",
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "Outline"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300,
+    "collapsed": true
+  },
+  "left-ribbon": {
+    "hiddenItems": {
+      "switcher:Open quick switcher": false,
+      "graph:Open graph view": false,
+      "canvas:Create new canvas": false,
+      "daily-notes:Open today's daily note": false,
+      "templates:Insert template": false,
+      "command-palette:Open command palette": false,
+      "bases:Create new base": false
+    }
+  },
+  "active": "ccb52a18aa13382d",
+  "lastOpenFiles": [
+    "core/build/classes/java/main/com/pihu/hillclimb/screens/GamePlayScreen.class",
+    "core/build/classes/java/main/com/pihu/hillclimb/rendering/FuelAndHudRenderer.class",
+    "core/build/tmp/compileJava/compileTransaction/stash-dir/GamePlayScreen.class.uniqueId1",
+    "core/build/tmp/compileJava/compileTransaction/stash-dir/FuelAndHudRenderer.class.uniqueId0",
+    "core/build/classes/java/main/com/pihu/hillclimb/screens/SplashScreen.class",
+    "core/build/classes/java/main/com/pihu/hillclimb/screens/ProfileScreen.class",
+    "core/build/classes/java/main/com/pihu/hillclimb/screens/ProfileScreen$1.class",
+    "core/build/classes/java/main/com/pihu/hillclimb/screens/MainMenuScreen.class",
+    "core/build/classes/java/main/com/pihu/hillclimb/HillClimbGame.class",
+    "core/build/classes/java/main/com/pihu/hillclimb/GameCamera.class",
+    "core/build/tmp/compileJava/compileTransaction/stash-dir/GamePlayScreen.class.uniqueId7",
+    "lwjgl3/build/resources/main/libgdx.png",
+    "lwjgl3/build/resources/main/fonts/game_font.png",
+    "lwjgl3/build/resources/main/libgdx64.png",
+    "lwjgl3/build/resources/main/libgdx32.png",
+    "lwjgl3/build/resources/main/libgdx16.png",
+    "lwjgl3/build/resources/main/libgdx128.png"
+  ]
+}

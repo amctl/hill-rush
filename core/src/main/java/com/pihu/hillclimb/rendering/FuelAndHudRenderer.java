@@ -120,10 +120,9 @@ public class FuelAndHudRenderer {
     public void renderHUD(FuelManager fuelManager, int distanceMeters, int bestDistanceMeters, boolean driverCrashed) {
         hudMatrix.setToOrtho2D(0, 0, camera.viewportWidth, camera.viewportHeight);
         float fuelPct = fuelManager.getFuelPercentage();
-        boolean isGameOver = fuelManager.isOutOfFuel() || driverCrashed;
 
-        // Draw high-contrast banner behind OUT OF FUEL or DRIVER DOWN alert
-        if (isGameOver) {
+        // Draw high-contrast banner behind OUT OF FUEL alert only (no box for DRIVER DOWN)
+        if (fuelManager.isOutOfFuel()) {
             Gdx.gl.glEnable(GL20.GL_BLEND);
             Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
             shapeRenderer.setProjectionMatrix(hudMatrix);
@@ -144,38 +143,35 @@ public class FuelAndHudRenderer {
         // Top-right Best Distance readout matching reference image
         float fontFactor = 15f / Math.max(12f, font.getCapHeight());
         font.getData().setScale(0.88f * fontFactor);
+        font.setColor(Color.WHITE);
         String distText = "BEST: " + bestDistanceMeters + " m";
         layout.setText(font, distText);
         float distX = camera.viewportWidth - layout.width - 24f;
         float distY = camera.viewportHeight - 20f;
-
-        font.setColor(Color.WHITE);
         font.draw(batch, layout, distX, distY);
 
         // Blinking LOW FUEL alert above dashboard OR Out of Fuel / Driver Down restart banner
         if (fuelManager.isOutOfFuel()) {
             font.getData().setScale(1.25f * fontFactor);
+            font.setColor(1.0f, 0.32f, 0.25f, 1f);
             String gameOverText = "OUT OF FUEL! Press R to Restart";
             layout.setText(font, gameOverText);
             float centerX = (camera.viewportWidth - layout.width) * 0.5f;
             float centerY = camera.viewportHeight * 0.58f + 4f;
-
-            font.setColor(1.0f, 0.32f, 0.25f, 1f);
             font.draw(batch, layout, centerX, centerY);
         } else if (driverCrashed) {
             font.getData().setScale(1.25f * fontFactor);
+            font.setColor(1.0f, 0.32f, 0.25f, 1f);
             String crashText = "DRIVER DOWN! Press R to Restart";
             layout.setText(font, crashText);
             float centerX = (camera.viewportWidth - layout.width) * 0.5f;
             float centerY = camera.viewportHeight * 0.58f + 4f;
-
-            font.setColor(1.0f, 0.32f, 0.25f, 1f);
             font.draw(batch, layout, centerX, centerY);
         } else if (fuelPct <= 0.22f && MathUtils.sin(animTime * 10f) > 0f) {
             font.getData().setScale(0.95f * fontFactor);
+            font.setColor(1.0f, 0.28f, 0.22f, 1f);
             String lowText = "LOW FUEL!";
             layout.setText(font, lowText);
-            font.setColor(1.0f, 0.28f, 0.22f, 1f);
             font.draw(batch, layout, (camera.viewportWidth - layout.width) * 0.5f, 118f);
         }
 

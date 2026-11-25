@@ -3,7 +3,6 @@ package com.pihu.hillclimb.screens;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
-import com.badlogic.gdx.Input;
 import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.Color;
@@ -20,7 +19,6 @@ import com.pihu.hillclimb.GameConfig;
 import com.pihu.hillclimb.HillClimbGame;
 import com.pihu.hillclimb.database.DatabaseManager;
 import com.pihu.hillclimb.database.PlayerProgressData;
-import com.pihu.hillclimb.util.ScreenshotHelper;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -51,8 +49,6 @@ public class ProfileScreen extends ScreenAdapter {
     // Scrolling support for saved drivers
     private int scrollOffset = 0;
     private static final int MAX_VISIBLE_PROFILES = 3;
-    private boolean autoScreenshotTaken = false;
-    private float screenTime = 0f;
 
     // Translucent panel cards so background hills peek through gently
     private static final Color CARD_TRANSLUCENT_BG = new Color(0.10f, 0.14f, 0.20f, 0.88f);
@@ -169,7 +165,6 @@ public class ProfileScreen extends ScreenAdapter {
     @Override
     public void render(float delta) {
         cursorTimer += delta;
-        screenTime += delta;
         if (errorTimer > 0) {
             errorTimer -= delta;
             if (errorTimer <= 0) errorMessage = "";
@@ -182,22 +177,6 @@ public class ProfileScreen extends ScreenAdapter {
             } else {
                 Gdx.graphics.setFullscreenMode(Gdx.graphics.getDisplayMode());
             }
-        }
-
-        if (Gdx.input.isKeyJustPressed(Input.Keys.F12)) {
-            ScreenshotHelper.capture("/home/Teman/.gemini/antigravity-cli/brain/664796c4-47e0-40d0-acd0-61ac278ad8c3/profile_screen.png");
-        }
-
-        if (Boolean.getBoolean("captureScreenshots")) {
-            if (screenTime >= 0.15f && !autoScreenshotTaken) {
-                autoScreenshotTaken = true;
-                ScreenshotHelper.capture("/home/Teman/.gemini/antigravity-cli/brain/664796c4-47e0-40d0-acd0-61ac278ad8c3/profile_screen.png");
-                game.startGameplay(PlayerProgressData.createGuestProfile());
-                return;
-            }
-        } else if (!autoScreenshotTaken && screenTime > 0.4f) {
-            autoScreenshotTaken = true;
-            ScreenshotHelper.capture("/home/Teman/.gemini/antigravity-cli/brain/664796c4-47e0-40d0-acd0-61ac278ad8c3/profile_screen.png");
         }
 
         viewport.apply();

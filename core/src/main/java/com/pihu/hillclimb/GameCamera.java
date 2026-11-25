@@ -8,6 +8,9 @@ import com.badlogic.gdx.math.Vector2;
 
 public class GameCamera {
 
+    /** Camera vertical offset above the car, placing terrain in the lower third above the HUD dials. */
+    public static final float VERTICAL_OFFSET = 70f;
+
     private final OrthographicCamera camera;
 
     public GameCamera(float viewportWidth, float viewportHeight) {
@@ -39,8 +42,8 @@ public class GameCamera {
         // Keep the target towards the left side of the screen.
         float horizontalOffset = camera.viewportWidth * 0.15f;
 
-        // Position camera lower so the car and road remain safely in the upper half of screen, well above dials
-        float verticalOffset = -15f;
+        // Position camera above the car so the terrain sits lower on screen while staying above the HUD dials
+        float verticalOffset = VERTICAL_OFFSET;
 
         float targetCameraX = targetPosition.x + horizontalOffset;
         float targetCameraY = targetPosition.y + verticalOffset;

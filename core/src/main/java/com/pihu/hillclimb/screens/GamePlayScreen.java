@@ -42,7 +42,6 @@ import com.pihu.hillclimb.terrain.TerrainChunkGenerator;
 import com.pihu.hillclimb.terrain.TerrainConfig;
 import com.pihu.hillclimb.terrain.TerrainWorld;
 import com.pihu.hillclimb.terrain.TerrainWorldManager;
-import com.pihu.hillclimb.util.ScreenshotHelper;
 
 public class GamePlayScreen extends ScreenAdapter {
 
@@ -91,8 +90,6 @@ public class GamePlayScreen extends ScreenAdapter {
     private ParticleManager particleManager;
     private static final float CAR_COLLECT_RADIUS = 38f;
     private final Vector2 rearWheelPos = new Vector2();
-    private boolean autoScreenshotTaken = false;
-    private float gameplayTime = 0f;
     private Viewport viewport;
 
     public GamePlayScreen(HillClimbGame game, PlayerProgressData.Progress playerProfile) {
@@ -173,7 +170,7 @@ public class GamePlayScreen extends ScreenAdapter {
         carRenderer = new CarRenderer(shapeRenderer, gameCamera.getCamera());
 
         Vector2 startCarPos = car.getPosition();
-        gameCamera.update(startCarPos.x + 120f, startCarPos.y - 15f);
+        gameCamera.update(startCarPos.x + 120f, startCarPos.y + GameCamera.VERTICAL_OFFSET);
 
         coinGenerator = new CoinGenerator(98765L);
         coinManager = new CoinManager();
@@ -209,8 +206,6 @@ public class GamePlayScreen extends ScreenAdapter {
 
     @Override
     public void render(float deltaTime) {
-        gameplayTime += deltaTime;
-
         // F11 fullscreen toggle
         if (Gdx.input.isKeyJustPressed(Input.Keys.F11)) {
             if (Gdx.graphics.isFullscreen()) {
@@ -220,23 +215,6 @@ public class GamePlayScreen extends ScreenAdapter {
             }
         }
 
-        if (Gdx.input.isKeyJustPressed(Input.Keys.F12)) {
-            ScreenshotHelper.capture("/home/Teman/.gemini/antigravity-cli/brain/664796c4-47e0-40d0-acd0-61ac278ad8c3/gameplay_screen.png");
-        }
-
-        // Automated screenshot capture mode
-        if (Boolean.getBoolean("captureScreenshots")) {
-            if (gameplayTime >= 0.35f && !autoScreenshotTaken) {
-                autoScreenshotTaken = true;
-                ScreenshotHelper.capture("/home/Teman/.gemini/antigravity-cli/brain/664796c4-47e0-40d0-acd0-61ac278ad8c3/gameplay_screen.png");
-                Gdx.app.exit();
-                return;
-            }
-        } else if (!autoScreenshotTaken && gameplayTime > 0.5f) {
-            autoScreenshotTaken = true;
-            ScreenshotHelper.capture("/home/Teman/.gemini/antigravity-cli/brain/664796c4-47e0-40d0-acd0-61ac278ad8c3/gameplay_screen.png");
-        }
-
         // Press ESC to return to profile screen
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
             saveProgressIfNeeded();
@@ -244,7 +222,7 @@ public class GamePlayScreen extends ScreenAdapter {
             return;
         }
 
-        dashboardHudRenderer.updateInput();
+        dashboardHudRenderer.updateInput(viewport);
 
         boolean rawGas = Gdx.input.isKeyPressed(Input.Keys.RIGHT)
                 || Gdx.input.isKeyPressed(Input.Keys.D)
@@ -364,7 +342,7 @@ public class GamePlayScreen extends ScreenAdapter {
             progressChanged = false;
             coinsEarnedThisSession = 0;
             Vector2 resetPos = car.getPosition();
-            gameCamera.update(resetPos.x + 120f, resetPos.y - 15f);
+            gameCamera.update(resetPos.x + 120f, resetPos.y + GameCamera.VERTICAL_OFFSET);
         }
 
         environmentRenderer.render();

@@ -12,6 +12,7 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector3;
+import com.badlogic.gdx.utils.viewport.Viewport;
 import com.pihu.hillclimb.car.Car;
 import com.pihu.hillclimb.collectibles.FuelManager;
 
@@ -43,18 +44,39 @@ public class DashboardHudRenderer {
 
     /**
      * Polls mouse/multi-touch input against the on-screen Brake and Gas pedals.
-     * Call this BEFORE car.update() in HillClimbGame.render().
+     * Call this BEFORE car.update() in GamePlayScreen.render().
      */
     public void updateInput() {
+        updateInput(null);
+    }
+
+    /**
+     * Polls mouse/multi-touch input against the on-screen Brake and Gas pedals,
+     * accounting for FitViewport letterbox bounds when provided.
+     */
+    public void updateInput(Viewport viewport) {
         brakeTouchActive = false;
         gasTouchActive = false;
+
+        boolean hasViewportBounds = viewport != null
+                && viewport.getScreenWidth() > 0
+                && viewport.getScreenHeight() > 0;
 
         // Supports multi-touch (e.g., holding brake + gas simultaneously) and desktop
         // mouse
         for (int i = 0; i < 5; i++) {
             if (Gdx.input.isTouched(i)) {
                 touchPoint.set(Gdx.input.getX(i), Gdx.input.getY(i), 0f);
-                hudCamera.unproject(touchPoint);
+                if (hasViewportBounds) {
+                    hudCamera.unproject(
+                            touchPoint,
+                            viewport.getScreenX(),
+                            viewport.getScreenY(),
+                            viewport.getScreenWidth(),
+                            viewport.getScreenHeight());
+                } else {
+                    hudCamera.unproject(touchPoint);
+                }
 
                 if (brakePedalBounds.contains(touchPoint.x, touchPoint.y)) {
                     brakeTouchActive = true;
@@ -83,7 +105,11 @@ public class DashboardHudRenderer {
         shapeRenderer.setProjectionMatrix(hudCamera.combined);
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
 
-        // 1. Draw 3 Analog Dashboard Gauges scaled and positioned matching reference image
+        // 1. Draw Brake Pedal (Bottom-Left) & Gas Pedal (Bottom-Right)
+        drawBrakePedal(visualBrakePressed);
+        drawGasPedal(visualGasPressed);
+
+        // 2. Draw 3 Analog Dashboard Gauges scaled and positioned matching reference image
         float fuelRatio = fuelManager.getFuelPercentage();
         float rpmRatio = MathUtils.clamp(car.getRpmRatio(), 0f, 1f);
         float speedRatio = MathUtils.clamp(Math.abs(car.getSpeed()) / 450f, 0f, 1f);
@@ -130,6 +156,7 @@ public class DashboardHudRenderer {
         drawCenteredText(String.valueOf(displaySpeed), 477.5f, 28.0f);
 
         font.getData().setScale(1f);
+        font.setColor(Color.WHITE);
         batch.end();
     }
 

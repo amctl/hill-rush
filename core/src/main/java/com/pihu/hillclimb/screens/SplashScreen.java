@@ -13,7 +13,6 @@ import com.badlogic.gdx.utils.viewport.FitViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import com.pihu.hillclimb.GameConfig;
 import com.pihu.hillclimb.HillClimbGame;
-import com.pihu.hillclimb.util.ScreenshotHelper;
 
 public class SplashScreen extends ScreenAdapter {
 
@@ -30,7 +29,6 @@ public class SplashScreen extends ScreenAdapter {
     private final float holdDuration = GameConfig.SPLASH_HOLD_TIME;
     private final float fadeOutDuration = GameConfig.SPLASH_FADE_OUT_TIME;
     private final float totalDuration = fadeInDuration + holdDuration + fadeOutDuration;
-    private boolean capturedScreenshot = false;
 
     public SplashScreen(HillClimbGame game) {
         this.game = game;
@@ -50,22 +48,6 @@ public class SplashScreen extends ScreenAdapter {
     @Override
     public void render(float delta) {
         timer += delta;
-
-        if (Gdx.input.isKeyJustPressed(Input.Keys.F12)) {
-            ScreenshotHelper.capture("/home/Teman/.gemini/antigravity-cli/brain/664796c4-47e0-40d0-acd0-61ac278ad8c3/splash_screen.png");
-        }
-
-        if (Boolean.getBoolean("captureScreenshots")) {
-            if (timer >= 0.15f && !capturedScreenshot) {
-                capturedScreenshot = true;
-                ScreenshotHelper.capture("/home/Teman/.gemini/antigravity-cli/brain/664796c4-47e0-40d0-acd0-61ac278ad8c3/splash_screen.png");
-                game.setMainMenuScreen();
-                return;
-            }
-        } else if (!capturedScreenshot && timer >= 0.15f) {
-            capturedScreenshot = true;
-            ScreenshotHelper.capture("/home/Teman/.gemini/antigravity-cli/brain/664796c4-47e0-40d0-acd0-61ac278ad8c3/splash_screen.png");
-        }
 
         // F11 fullscreen toggle
         if (Gdx.input.isKeyJustPressed(Input.Keys.F11)) {

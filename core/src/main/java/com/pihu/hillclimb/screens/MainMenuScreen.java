@@ -16,7 +16,6 @@ import com.badlogic.gdx.utils.viewport.FitViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import com.pihu.hillclimb.GameConfig;
 import com.pihu.hillclimb.HillClimbGame;
-import com.pihu.hillclimb.util.ScreenshotHelper;
 
 public class MainMenuScreen extends ScreenAdapter {
 
@@ -31,7 +30,6 @@ public class MainMenuScreen extends ScreenAdapter {
     private final Vector3 mousePos = new Vector3();
 
     private float animationTime = 0f;
-    private boolean autoScreenshotTaken = false;
 
     // Stylized Title Colors
     private static final Color TITLE_SHADOW = new Color(0.04f, 0.05f, 0.08f, 0.95f);
@@ -57,22 +55,6 @@ public class MainMenuScreen extends ScreenAdapter {
     @Override
     public void render(float delta) {
         animationTime += delta;
-
-        if (Gdx.input.isKeyJustPressed(Input.Keys.F12)) {
-            ScreenshotHelper.capture("/home/Teman/.gemini/antigravity-cli/brain/664796c4-47e0-40d0-acd0-61ac278ad8c3/main_menu.png");
-        }
-
-        if (Boolean.getBoolean("captureScreenshots")) {
-            if (animationTime >= 0.15f && !autoScreenshotTaken) {
-                autoScreenshotTaken = true;
-                ScreenshotHelper.capture("/home/Teman/.gemini/antigravity-cli/brain/664796c4-47e0-40d0-acd0-61ac278ad8c3/main_menu.png");
-                game.setProfileScreen();
-                return;
-            }
-        } else if (!autoScreenshotTaken && animationTime > 0.4f) {
-            autoScreenshotTaken = true;
-            ScreenshotHelper.capture("/home/Teman/.gemini/antigravity-cli/brain/664796c4-47e0-40d0-acd0-61ac278ad8c3/main_menu.png");
-        }
 
         viewport.apply();
 
