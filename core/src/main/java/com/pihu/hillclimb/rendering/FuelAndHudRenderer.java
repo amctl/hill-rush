@@ -1,20 +1,38 @@
-// Centered game over banners (DRIVER DOWN and OUT OF FUEL) and top-right BEST distance HUD
+// Centered game over cards (DRIVER DOWN and OUT OF FUEL), fuel jerrycans, and top-right BEST distance HUD
 package com.pihu.hillclimb.rendering;
 
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Matrix4;
+import com.badlogic.gdx.math.Rectangle;
+import com.badlogic.gdx.math.Vector3;
+import com.badlogic.gdx.utils.viewport.Viewport;
+import com.pihu.hillclimb.GameConfig;
 import com.pihu.hillclimb.collectibles.FuelCan;
 import com.pihu.hillclimb.collectibles.FuelManager;
-import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.graphics.GL20;
-import com.badlogic.gdx.math.MathUtils;
 
 public class FuelAndHudRenderer {
+
+    public enum GameOverReason {
+        NONE,
+        DRIVER_DOWN,
+        OUT_OF_FUEL
+    }
+
+    public enum GameOverAction {
+        NONE,
+        RESTART,
+        GARAGE,
+        PROFILES
+    }
 
     private final ShapeRenderer shapeRenderer;
     private final OrthographicCamera camera;
@@ -22,6 +40,14 @@ public class FuelAndHudRenderer {
     private final BitmapFont font;
     private final GlyphLayout layout = new GlyphLayout();
     private final Matrix4 hudMatrix = new Matrix4();
+    private final OrthographicCamera hudCamera = new OrthographicCamera();
+    private final Vector3 touchPoint = new Vector3();
+
+    // Game Over modal card bounds in 800x450 virtual HUD space
+    private final Rectangle restartBtn = new Rectangle(200f, 162f, 126f, 36f);
+    private final Rectangle garageBtn = new Rectangle(337f, 162f, 126f, 36f);
+    private final Rectangle profilesBtn = new Rectangle(474f, 162f, 126f, 36f);
+
     private float animTime = 0f;
 
     public FuelAndHudRenderer(
@@ -33,6 +59,7 @@ public class FuelAndHudRenderer {
         this.camera = camera;
         this.batch = batch;
         this.font = font;
+        this.hudCamera.setToOrtho(false, GameConfig.VIRTUAL_WIDTH, GameConfig.VIRTUAL_HEIGHT);
     }
 
     public void renderFuelCans(FuelManager fuelManager) {
@@ -79,36 +106,29 @@ public class FuelAndHudRenderer {
         float left = cx - w * 0.5f;
         float bottom = cy - h * 0.5f;
 
-        // 1. Soft golden pickup aura behind the can
         float pulse = 24f + MathUtils.sin(animTime * 5f) * 3f;
         shapeRenderer.setColor(1.0f, 0.85f, 0.20f, 0.22f);
         shapeRenderer.circle(cx, cy + 2f, pulse, 24);
 
-        // 2. Dark outer silhouette
         shapeRenderer.setColor(0.18f, 0.03f, 0.03f, 1f);
         shapeRenderer.rect(left - 2.5f, bottom - 2.5f, w + 5f, h + 5f);
 
-        // 3. Main crimson Jerrycan body
         shapeRenderer.setColor(0.90f, 0.14f, 0.14f, 1f);
         shapeRenderer.rect(left, bottom, w, h);
 
-        // 4. Left-side highlight strip for 3D depth
         shapeRenderer.setColor(1.0f, 0.36f, 0.32f, 1f);
         shapeRenderer.rect(left + 2f, bottom + 2f, 4f, h - 4f);
 
-        // 5. Top carrying handle with dark inner cutout
         shapeRenderer.setColor(0.75f, 0.10f, 0.10f, 1f);
         shapeRenderer.rect(left + 3f, bottom + h, w * 0.48f, 6f);
         shapeRenderer.setColor(0.22f, 0.05f, 0.05f, 1f);
         shapeRenderer.rect(left + 6f, bottom + h + 1f, w * 0.26f, 3f);
 
-        // 6. Nozzle neck & bright yellow screw cap on top-right
         shapeRenderer.setColor(0.65f, 0.68f, 0.72f, 1f);
         shapeRenderer.rect(left + w * 0.64f, bottom + h, 5f, 4f);
         shapeRenderer.setColor(1.0f, 0.86f, 0.15f, 1f);
         shapeRenderer.rect(left + w * 0.60f, bottom + h + 4f, 8f, 4f);
 
-        // 7. Dark inner badge strip where "FUEL" text sits
         shapeRenderer.setColor(0.55f, 0.06f, 0.06f, 1f);
         shapeRenderer.rect(left + 3f, cy - 8f, w - 6f, 12f);
     }
@@ -121,18 +141,6 @@ public class FuelAndHudRenderer {
         hudMatrix.setToOrtho2D(0, 0, camera.viewportWidth, camera.viewportHeight);
         float fuelPct = fuelManager.getFuelPercentage();
 
-        // Draw high-contrast banner behind OUT OF FUEL alert only (no box for DRIVER DOWN)
-        if (fuelManager.isOutOfFuel()) {
-            Gdx.gl.glEnable(GL20.GL_BLEND);
-            Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
-            shapeRenderer.setProjectionMatrix(hudMatrix);
-            shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-            shapeRenderer.setColor(0.08f, 0.08f, 0.10f, 0.78f);
-            shapeRenderer.rect(camera.viewportWidth * 0.5f - 210f, camera.viewportHeight * 0.53f, 420f, 46f);
-            shapeRenderer.end();
-            Gdx.gl.glDisable(GL20.GL_BLEND);
-        }
-
         batch.setProjectionMatrix(hudMatrix);
         batch.setColor(Color.WHITE);
         batch.begin();
@@ -140,7 +148,6 @@ public class FuelAndHudRenderer {
         float oldScaleX = font.getData().scaleX;
         float oldScaleY = font.getData().scaleY;
 
-        // Top-right Best Distance readout matching reference image
         float fontFactor = 15f / Math.max(12f, font.getCapHeight());
         font.getData().setScale(0.88f * fontFactor);
         font.setColor(Color.WHITE);
@@ -150,24 +157,8 @@ public class FuelAndHudRenderer {
         float distY = camera.viewportHeight - 20f;
         font.draw(batch, layout, distX, distY);
 
-        // Blinking LOW FUEL alert above dashboard OR Out of Fuel / Driver Down restart banner
-        if (fuelManager.isOutOfFuel()) {
-            font.getData().setScale(1.25f * fontFactor);
-            font.setColor(1.0f, 0.32f, 0.25f, 1f);
-            String gameOverText = "OUT OF FUEL! Press R to Restart";
-            layout.setText(font, gameOverText);
-            float centerX = (camera.viewportWidth - layout.width) * 0.5f;
-            float centerY = camera.viewportHeight * 0.58f + 4f;
-            font.draw(batch, layout, centerX, centerY);
-        } else if (driverCrashed) {
-            font.getData().setScale(1.25f * fontFactor);
-            font.setColor(1.0f, 0.32f, 0.25f, 1f);
-            String crashText = "DRIVER DOWN! Press R to Restart";
-            layout.setText(font, crashText);
-            float centerX = (camera.viewportWidth - layout.width) * 0.5f;
-            float centerY = camera.viewportHeight * 0.58f + 4f;
-            font.draw(batch, layout, centerX, centerY);
-        } else if (fuelPct <= 0.22f && MathUtils.sin(animTime * 10f) > 0f) {
+        if (!driverCrashed && !fuelManager.isOutOfFuel()
+                && fuelPct <= 0.22f && MathUtils.sin(animTime * 10f) > 0f) {
             font.getData().setScale(0.95f * fontFactor);
             font.setColor(1.0f, 0.28f, 0.22f, 1f);
             String lowText = "LOW FUEL!";
@@ -178,5 +169,195 @@ public class FuelAndHudRenderer {
         font.getData().setScale(oldScaleX, oldScaleY);
         font.setColor(Color.WHITE);
         batch.end();
+    }
+
+    /**
+     * Renders the Driver Down / Out of Fuel summary card and handles mouse clicks on its buttons.
+     */
+    public GameOverAction renderGameOverOverlay(
+            Viewport viewport,
+            GameOverReason reason,
+            float elapsedSeconds,
+            int runDistanceMeters,
+            int bestDistanceMeters,
+            int coinsEarnedThisRun,
+            boolean isNewBest) {
+        if (reason == GameOverReason.NONE) {
+            return GameOverAction.NONE;
+        }
+
+        hudCamera.update();
+        hudMatrix.set(hudCamera.combined);
+
+        float mx = -1f;
+        float my = -1f;
+        if (viewport != null && viewport.getScreenWidth() > 0 && viewport.getScreenHeight() > 0) {
+            touchPoint.set(Gdx.input.getX(), Gdx.input.getY(), 0f);
+            hudCamera.unproject(
+                    touchPoint,
+                    viewport.getScreenX(),
+                    viewport.getScreenY(),
+                    viewport.getScreenWidth(),
+                    viewport.getScreenHeight());
+            mx = touchPoint.x;
+            my = touchPoint.y;
+        }
+
+        boolean restartHovered = restartBtn.contains(mx, my);
+        boolean garageHovered = garageBtn.contains(mx, my);
+        boolean profilesHovered = profilesBtn.contains(mx, my);
+
+        float cardX = 185f;
+        float cardY = 148f;
+        float cardW = 430f;
+        float cardH = 192f;
+        Color accentBorder = (reason == GameOverReason.DRIVER_DOWN)
+                ? GameConfig.COLOR_DANGER
+                : GameConfig.COLOR_ACCENT;
+
+        Gdx.gl.glEnable(GL20.GL_BLEND);
+        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+        shapeRenderer.setProjectionMatrix(hudMatrix);
+
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+
+        // Subtle screen dim + brief red crash flash on Driver Down
+        if (reason == GameOverReason.DRIVER_DOWN && elapsedSeconds < 0.35f) {
+            float flashAlpha = (1f - elapsedSeconds / 0.35f) * 0.28f;
+            shapeRenderer.setColor(0.90f, 0.14f, 0.12f, flashAlpha);
+            shapeRenderer.rect(0f, 0f, GameConfig.VIRTUAL_WIDTH, GameConfig.VIRTUAL_HEIGHT);
+        }
+        shapeRenderer.setColor(0.05f, 0.07f, 0.10f, 0.38f);
+        shapeRenderer.rect(0f, 0f, GameConfig.VIRTUAL_WIDTH, GameConfig.VIRTUAL_HEIGHT);
+
+        // Card drop shadow and dark slate body
+        shapeRenderer.setColor(0.03f, 0.04f, 0.06f, 0.72f);
+        shapeRenderer.rect(cardX + 4f, cardY - 4f, cardW, cardH);
+
+        shapeRenderer.setColor(0.09f, 0.12f, 0.17f, 0.94f);
+        shapeRenderer.rect(cardX, cardY, cardW, cardH);
+
+        // Top colored header strip
+        shapeRenderer.setColor(accentBorder.r, accentBorder.g, accentBorder.b, 0.20f);
+        shapeRenderer.rect(cardX, cardY + cardH - 52f, cardW, 52f);
+
+        // Stats sub-box
+        shapeRenderer.setColor(0.14f, 0.18f, 0.25f, 0.90f);
+        shapeRenderer.rect(cardX + 16f, cardY + 62f, cardW - 32f, 54f);
+
+        // Buttons
+        shapeRenderer.setColor(restartHovered ? new Color(0.38f, 0.26f, 0.07f, 0.98f) : new Color(0.24f, 0.18f, 0.06f, 0.95f));
+        shapeRenderer.rect(restartBtn.x, restartBtn.y, restartBtn.width, restartBtn.height);
+
+        shapeRenderer.setColor(garageHovered ? GameConfig.COLOR_CARD_BORDER : new Color(0.14f, 0.19f, 0.27f, 0.95f));
+        shapeRenderer.rect(garageBtn.x, garageBtn.y, garageBtn.width, garageBtn.height);
+
+        shapeRenderer.setColor(profilesHovered ? GameConfig.COLOR_CARD_BORDER : new Color(0.14f, 0.19f, 0.27f, 0.95f));
+        shapeRenderer.rect(profilesBtn.x, profilesBtn.y, profilesBtn.width, profilesBtn.height);
+
+        shapeRenderer.end();
+
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
+        shapeRenderer.setColor(accentBorder);
+        shapeRenderer.rect(cardX, cardY, cardW, cardH);
+
+        shapeRenderer.setColor(restartHovered ? GameConfig.COLOR_ACCENT_HOVER : GameConfig.COLOR_ACCENT);
+        shapeRenderer.rect(restartBtn.x, restartBtn.y, restartBtn.width, restartBtn.height);
+
+        shapeRenderer.setColor(garageHovered ? GameConfig.COLOR_ACCENT : GameConfig.COLOR_CARD_BORDER);
+        shapeRenderer.rect(garageBtn.x, garageBtn.y, garageBtn.width, garageBtn.height);
+
+        shapeRenderer.setColor(profilesHovered ? GameConfig.COLOR_ACCENT : GameConfig.COLOR_CARD_BORDER);
+        shapeRenderer.rect(profilesBtn.x, profilesBtn.y, profilesBtn.width, profilesBtn.height);
+        shapeRenderer.end();
+
+        Gdx.gl.glDisable(GL20.GL_BLEND);
+
+        // Card Typography
+        batch.setProjectionMatrix(hudMatrix);
+        batch.begin();
+        float oldScaleX = font.getData().scaleX;
+        float oldScaleY = font.getData().scaleY;
+        float fontFactor = 15f / Math.max(12f, font.getCapHeight());
+
+        String title = (reason == GameOverReason.DRIVER_DOWN) ? "DRIVER DOWN!" : "OUT OF FUEL!";
+        String subtitle = (reason == GameOverReason.DRIVER_DOWN)
+                ? "Watch your head on steep landings!"
+                : "Grab red fuel cans along the trail!";
+
+        font.getData().setScale(1.45f * fontFactor);
+        font.setColor(accentBorder);
+        layout.setText(font, title);
+        font.draw(batch, title, cardX + (cardW - layout.width) * 0.5f, cardY + cardH - 12f);
+
+        font.getData().setScale(0.82f * fontFactor);
+        font.setColor(GameConfig.COLOR_TEXT_PRIMARY);
+        layout.setText(font, subtitle);
+        font.draw(batch, subtitle, cardX + (cardW - layout.width) * 0.5f, cardY + cardH - 38f);
+
+        // 3 Stat Columns
+        float statsYTitle = cardY + 105f;
+        float statsYValue = cardY + 84f;
+        drawStatColumn(cardX + 82f, statsYTitle, statsYValue, fontFactor,
+                "DISTANCE", runDistanceMeters + " m", Color.WHITE);
+        drawStatColumn(cardX + cardW * 0.5f, statsYTitle, statsYValue, fontFactor,
+                isNewBest ? "NEW BEST!" : "BEST", bestDistanceMeters + " m",
+                isNewBest ? GameConfig.COLOR_ACCENT_HOVER : GameConfig.COLOR_ACCENT);
+        drawStatColumn(cardX + cardW - 82f, statsYTitle, statsYValue, fontFactor,
+                "COINS", "+" + coinsEarnedThisRun, new Color(1f, 0.85f, 0.25f, 1f));
+
+        // Button labels
+        font.getData().setScale(0.86f * fontFactor);
+        font.setColor(restartHovered ? Color.WHITE : GameConfig.COLOR_ACCENT);
+        drawCenteredInRect("RESTART [R]", restartBtn);
+
+        font.setColor(garageHovered ? GameConfig.COLOR_ACCENT : GameConfig.COLOR_TEXT_PRIMARY);
+        drawCenteredInRect("GARAGE [G]", garageBtn);
+
+        font.setColor(profilesHovered ? GameConfig.COLOR_ACCENT : GameConfig.COLOR_TEXT_MUTED);
+        drawCenteredInRect("MENU [ESC]", profilesBtn);
+
+        font.getData().setScale(oldScaleX, oldScaleY);
+        font.setColor(Color.WHITE);
+        batch.end();
+
+        if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
+            if (restartHovered) {
+                return GameOverAction.RESTART;
+            }
+            if (garageHovered) {
+                return GameOverAction.GARAGE;
+            }
+            if (profilesHovered) {
+                return GameOverAction.PROFILES;
+            }
+        }
+        return GameOverAction.NONE;
+    }
+
+    private void drawStatColumn(
+            float cx,
+            float labelY,
+            float valueY,
+            float fontFactor,
+            String label,
+            String value,
+            Color valueColor) {
+        font.getData().setScale(0.72f * fontFactor);
+        font.setColor(GameConfig.COLOR_TEXT_MUTED);
+        layout.setText(font, label);
+        font.draw(batch, label, cx - layout.width * 0.5f, labelY);
+
+        font.getData().setScale(1.02f * fontFactor);
+        font.setColor(valueColor);
+        layout.setText(font, value);
+        font.draw(batch, value, cx - layout.width * 0.5f, valueY);
+    }
+
+    private void drawCenteredInRect(String text, Rectangle rect) {
+        layout.setText(font, text);
+        font.draw(batch, text,
+                rect.x + (rect.width - layout.width) * 0.5f,
+                rect.y + (rect.height + layout.height) * 0.5f);
     }
 }

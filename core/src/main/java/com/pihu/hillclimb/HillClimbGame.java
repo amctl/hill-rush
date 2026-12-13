@@ -7,12 +7,15 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.pihu.hillclimb.car.VehicleCustomization;
+import com.pihu.hillclimb.car.VehicleStorage;
 import com.pihu.hillclimb.database.PlayerProgressData;
 import com.pihu.hillclimb.rendering.ScenicBackdropRenderer;
 import com.pihu.hillclimb.screens.GamePlayScreen;
 import com.pihu.hillclimb.screens.MainMenuScreen;
 import com.pihu.hillclimb.screens.ProfileScreen;
 import com.pihu.hillclimb.screens.SplashScreen;
+import com.pihu.hillclimb.screens.VehicleSelectScreen;
 
 public class HillClimbGame extends Game {
 
@@ -54,8 +57,22 @@ public class HillClimbGame extends Game {
         setScreen(new ProfileScreen(this));
     }
 
+    public void setVehicleSelectScreen(PlayerProgressData.Progress profile) {
+        setScreen(new VehicleSelectScreen(this, profile));
+    }
+
+    public void setVehicleSelectScreen(
+            PlayerProgressData.Progress profile,
+            VehicleCustomization customization) {
+        setScreen(new VehicleSelectScreen(this, profile, customization));
+    }
+
     public void startGameplay(PlayerProgressData.Progress profile) {
-        setScreen(new GamePlayScreen(this, profile));
+        startGameplay(profile, VehicleStorage.loadForProfile(profile));
+    }
+
+    public void startGameplay(PlayerProgressData.Progress profile, VehicleCustomization customization) {
+        setScreen(new GamePlayScreen(this, profile, customization));
     }
 
     public SpriteBatch getBatch() {

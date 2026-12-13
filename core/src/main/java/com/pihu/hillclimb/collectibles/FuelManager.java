@@ -21,8 +21,12 @@ public class FuelManager {
     }
 
     public void update(float deltaTime, boolean isAccelerating) {
+        update(deltaTime, isAccelerating, 1.0f);
+    }
+
+    public void update(float deltaTime, boolean isAccelerating, float drainMultiplier) {
         // Base idle drain + extra drain when holding gas
-        float drainRate = isAccelerating ? 5.2f : 1.8f;
+        float drainRate = (isAccelerating ? 5.2f : 1.8f) * Math.max(0.1f, drainMultiplier);
         currentFuel = Math.max(0f, currentFuel - drainRate * deltaTime);
     }
 

@@ -1,14 +1,13 @@
-// Centered driver down banner, driver crash progress saving, F11 fullscreen toggle, and dark letterboxing
+// Gameplay loop with vehicle customization, improved driver-down detection, impact shake, and game-over overlay
 package com.pihu.hillclimb.screens;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.ScreenAdapter;
-import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
-import com.badlogic.gdx.math.Matrix4;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.physics.box2d.Body;
 import com.badlogic.gdx.physics.box2d.BodyDef;
@@ -21,6 +20,8 @@ import com.pihu.hillclimb.GameCamera;
 import com.pihu.hillclimb.GameConfig;
 import com.pihu.hillclimb.HillClimbGame;
 import com.pihu.hillclimb.car.Car;
+import com.pihu.hillclimb.car.VehicleCustomization;
+import com.pihu.hillclimb.car.VehicleStorage;
 import com.pihu.hillclimb.collectibles.Coin;
 import com.pihu.hillclimb.collectibles.CoinGenerator;
 import com.pihu.hillclimb.collectibles.CoinManager;
@@ -32,6 +33,8 @@ import com.pihu.hillclimb.rendering.CoinRenderer;
 import com.pihu.hillclimb.rendering.DashboardHudRenderer;
 import com.pihu.hillclimb.rendering.EnvironmentRenderer;
 import com.pihu.hillclimb.rendering.FuelAndHudRenderer;
+import com.pihu.hillclimb.rendering.FuelAndHudRenderer.GameOverAction;
+import com.pihu.hillclimb.rendering.FuelAndHudRenderer.GameOverReason;
 import com.pihu.hillclimb.rendering.ObstacleRenderer;
 import com.pihu.hillclimb.rendering.ParticleManager;
 import com.pihu.hillclimb.rendering.TerrainRenderer;
@@ -47,20 +50,25 @@ public class GamePlayScreen extends ScreenAdapter {
 
     private final HillClimbGame game;
     private final PlayerProgressData.Progress playerProfile;
+    private final VehicleCustomization vehicleCustomization;
 
     private SpriteBatch batch;
     private BitmapFont font;
     private ShapeRenderer shapeRenderer;
 
-    private boolean driverCrashed = false;
+    private GameOverReason gameOverReason = GameOverReason.NONE;
     private float crashTimer = 0f;
-    private final Matrix4 screenProjection = new Matrix4();
+    private float gameOverElapsed = 0f;
+    private float impactShakeTime = 0f;
+
     private DashboardHudRenderer dashboardHudRenderer;
     private FuelManager fuelManager;
     private FuelAndHudRenderer fuelAndHudRenderer;
     private float startCarX;
     private int distanceMeters = 0;
     private int bestDistanceMeters = 0;
+    private int startingBestDistanceMeters = 0;
+    private boolean newBestAchieved = false;
     private static final float PIXELS_PER_METER = 25f;
     private ObstacleManager obstacleManager;
     private ObstacleRenderer obstacleRenderer;
@@ -90,11 +98,22 @@ public class GamePlayScreen extends ScreenAdapter {
     private ParticleManager particleManager;
     private static final float CAR_COLLECT_RADIUS = 38f;
     private final Vector2 rearWheelPos = new Vector2();
+    private final Vector2 driverHeadPos = new Vector2();
     private Viewport viewport;
 
     public GamePlayScreen(HillClimbGame game, PlayerProgressData.Progress playerProfile) {
+        this(game, playerProfile, VehicleStorage.loadForProfile(playerProfile));
+    }
+
+    public GamePlayScreen(
+            HillClimbGame game,
+            PlayerProgressData.Progress playerProfile,
+            VehicleCustomization vehicleCustomization) {
         this.game = game;
-        this.playerProfile = playerProfile;
+        this.playerProfile = playerProfile != null ? playerProfile : PlayerProgressData.createGuestProfile();
+        this.vehicleCustomization = vehicleCustomization != null
+                ? vehicleCustomization.copy()
+                : VehicleStorage.loadForProfile(this.playerProfile);
     }
 
     @Override
@@ -112,13 +131,13 @@ public class GamePlayScreen extends ScreenAdapter {
 
         this.totalCoins = playerProfile.totalCoins();
         this.bestDistanceMeters = playerProfile.bestDistanceMeters();
+        this.startingBestDistanceMeters = this.bestDistanceMeters;
 
         gameCamera = new GameCamera(GameConfig.VIRTUAL_WIDTH, GameConfig.VIRTUAL_HEIGHT);
         viewport = new FitViewport(GameConfig.VIRTUAL_WIDTH, GameConfig.VIRTUAL_HEIGHT, gameCamera.getCamera());
         physics = new GamePhysics();
         gameCamera.update(400f, 225f);
 
-        // Configure terrain
         TerrainConfig config = new TerrainConfig(
                 20, 500f, 12345L, 5, 68f, 220f, 42f, 0.0022f);
 
@@ -166,7 +185,7 @@ public class GamePlayScreen extends ScreenAdapter {
         physics.syncTerrain(terrainWorld);
         createLeftWorldBoundary();
         terrainFixtureChunkCount = terrainWorldManager.getGeneratedChunkCount();
-        car = new Car(100f, terrainWorld, physics.getWorld());
+        car = new Car(100f, terrainWorld, physics.getWorld(), vehicleCustomization);
         carRenderer = new CarRenderer(shapeRenderer, gameCamera.getCamera());
 
         Vector2 startCarPos = car.getPosition();
@@ -206,7 +225,6 @@ public class GamePlayScreen extends ScreenAdapter {
 
     @Override
     public void render(float deltaTime) {
-        // F11 fullscreen toggle
         if (Gdx.input.isKeyJustPressed(Input.Keys.F11)) {
             if (Gdx.graphics.isFullscreen()) {
                 Gdx.graphics.setWindowedMode((int) GameConfig.VIRTUAL_WIDTH, (int) GameConfig.VIRTUAL_HEIGHT);
@@ -215,46 +233,63 @@ public class GamePlayScreen extends ScreenAdapter {
             }
         }
 
-        // Press ESC to return to profile screen
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
-            saveProgressIfNeeded();
-            game.setProfileScreen();
+            goToProfiles();
             return;
         }
 
-        dashboardHudRenderer.updateInput(viewport);
-
-        boolean rawGas = Gdx.input.isKeyPressed(Input.Keys.RIGHT)
-                || Gdx.input.isKeyPressed(Input.Keys.D)
-                || dashboardHudRenderer.isGasPressed();
-        boolean rawBrake = Gdx.input.isKeyPressed(Input.Keys.LEFT)
-                || Gdx.input.isKeyPressed(Input.Keys.A)
-                || dashboardHudRenderer.isBrakePressed();
-
-        if (car.isFlippedAndCrashed()) {
-            crashTimer += deltaTime;
-            if (crashTimer >= 0.35f) {
-                if (!driverCrashed) {
-                    driverCrashed = true;
-                    saveProgressIfNeeded();
-                }
-            }
-        } else {
-            crashTimer = 0f;
+        if (Gdx.input.isKeyJustPressed(Input.Keys.G)) {
+            goToGarage();
+            return;
         }
 
-        boolean isGameOver = fuelManager.isOutOfFuel() || driverCrashed;
-        boolean gasPressed = !isGameOver && rawGas;
-        boolean brakePressed = !isGameOver && rawBrake;
-        car.update(gasPressed, brakePressed);
+        boolean isGameOver = gameOverReason != GameOverReason.NONE;
+        if (!isGameOver) {
+            dashboardHudRenderer.updateInput(viewport);
+        }
+
+        boolean rawGas = !isGameOver && (Gdx.input.isKeyPressed(Input.Keys.RIGHT)
+                || Gdx.input.isKeyPressed(Input.Keys.D)
+                || dashboardHudRenderer.isGasPressed());
+        boolean rawBrake = !isGameOver && (Gdx.input.isKeyPressed(Input.Keys.LEFT)
+                || Gdx.input.isKeyPressed(Input.Keys.A)
+                || dashboardHudRenderer.isBrakePressed());
+
+        if (!isGameOver) {
+            if (car.isDriverHeadHit()) {
+                triggerDriverDown();
+            } else if (car.isFlippedAndCrashed()) {
+                crashTimer += deltaTime;
+                if (crashTimer >= 0.30f) {
+                    triggerDriverDown();
+                }
+            } else {
+                crashTimer = 0f;
+            }
+
+            if (gameOverReason == GameOverReason.NONE && fuelManager.isOutOfFuel()) {
+                gameOverReason = GameOverReason.OUT_OF_FUEL;
+                gameOverElapsed = 0f;
+                saveProgressIfNeeded();
+            }
+        } else {
+            gameOverElapsed += deltaTime;
+        }
+
+        isGameOver = gameOverReason != GameOverReason.NONE;
+        if (isGameOver) {
+            car.applyGameOverDrag();
+            car.update(false, false);
+        } else {
+            car.update(rawGas, rawBrake);
+        }
+
         physics.step(deltaTime);
         if (Gdx.input.isKeyJustPressed(Input.Keys.F3)) {
             showDebugPoints = !showDebugPoints;
         }
 
-        // 1. Clear letterbox margins with dark background (no bright blue bars on 16:10)
         ScreenUtils.clear(GameConfig.COLOR_BG_DARK.r, GameConfig.COLOR_BG_DARK.g, GameConfig.COLOR_BG_DARK.b, 1f);
-
         if (viewport != null) {
             viewport.apply();
         }
@@ -262,7 +297,15 @@ public class GamePlayScreen extends ScreenAdapter {
         Vector2 carPos = car.getPosition();
         gameCamera.follow(carPos, deltaTime);
 
-        // 2. Draw scenic sky color contained within the game camera
+        if (impactShakeTime > 0f) {
+            impactShakeTime = Math.max(0f, impactShakeTime - deltaTime);
+            float shakeMag = (impactShakeTime / 0.35f) * 6.5f;
+            gameCamera.getCamera().position.x += MathUtils.random(-shakeMag, shakeMag);
+            gameCamera.getCamera().position.y += MathUtils.random(-shakeMag, shakeMag);
+            gameCamera.getCamera().update();
+        }
+
+        // Draw scenic sky contained within game camera
         shapeRenderer.setProjectionMatrix(gameCamera.getCamera().combined);
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
         shapeRenderer.setColor(0.42f, 0.72f, 0.94f, 1f);
@@ -294,55 +337,40 @@ public class GamePlayScreen extends ScreenAdapter {
                 - (gameCamera.getCamera().viewportWidth * gameCamera.getCamera().zoom * 0.5f);
         coinManager.cullCoinsBehind(cameraLeftEdge - 300f);
 
-        collectedCoinsThisFrame.clear();
-        coinManager.collectCoins(carPos.x, carPos.y, CAR_COLLECT_RADIUS, collectedCoinsThisFrame);
-        int coinsEarned = 0;
-        for (Coin coin : collectedCoinsThisFrame) {
-            coinsEarned += coin.getValue();
-            coinRenderer.addCollectionEffect(coin.getX(), coin.getY(), coin.getValue());
-            particleManager.spawnCoinBurst(coin.getX(), coin.getY());
-        }
-        if (coinsEarned > 0) {
-            coinsEarnedThisSession += coinsEarned;
-            totalCoins += coinsEarned;
-            progressChanged = true;
+        if (!isGameOver) {
+            collectedCoinsThisFrame.clear();
+            coinManager.collectCoins(carPos.x, carPos.y, CAR_COLLECT_RADIUS, collectedCoinsThisFrame);
+            int coinsEarned = 0;
+            for (Coin coin : collectedCoinsThisFrame) {
+                coinsEarned += coin.getValue();
+                coinRenderer.addCollectionEffect(coin.getX(), coin.getY(), coin.getValue());
+                particleManager.spawnCoinBurst(coin.getX(), coin.getY());
+            }
+            if (coinsEarned > 0) {
+                coinsEarnedThisSession += coinsEarned;
+                totalCoins += coinsEarned;
+                progressChanged = true;
+            }
+
+            fuelManager.update(deltaTime, rawGas, car.getFuelDrainMultiplier());
+            fuelManager.checkCollection(carPos.x, carPos.y, CAR_COLLECT_RADIUS, null);
+
+            distanceMeters = Math.max(0, (int) ((carPos.x - startCarX) / PIXELS_PER_METER));
+            if (distanceMeters > bestDistanceMeters) {
+                bestDistanceMeters = distanceMeters;
+                progressChanged = true;
+            }
+            if (distanceMeters > startingBestDistanceMeters && startingBestDistanceMeters >= 0) {
+                newBestAchieved = distanceMeters > startingBestDistanceMeters;
+            }
         }
 
-        if (!driverCrashed) {
-            fuelManager.update(deltaTime, gasPressed);
-        }
         fuelManager.spawnAheadIfNeeded(terrainWorld, terrainWorld.getEndX() - 40f);
         fuelManager.cullBehind(cameraLeftEdge - 300f);
-        fuelManager.checkCollection(carPos.x, carPos.y, CAR_COLLECT_RADIUS, null);
         obstacleManager.update(terrainWorld, terrainWorld.getEndX() - 40f, cameraLeftEdge - 300f);
 
-        distanceMeters = Math.max(0, (int) ((carPos.x - startCarX) / PIXELS_PER_METER));
-        if (distanceMeters > bestDistanceMeters) {
-            bestDistanceMeters = distanceMeters;
-            progressChanged = true;
-        }
-
         if (Gdx.input.isKeyJustPressed(Input.Keys.R)) {
-            car.reset(startCarX, terrainWorld);
-            fuelManager.reset(startCarX);
-            obstacleManager.reset(startCarX);
-
-            coinManager.clear();
-            float resetCoinStartX = Math.max(terrainWorld.getStartX() + 180f, startCarX + 80f);
-            float resetCoinEndX = terrainWorld.getEndX() - 40f;
-            if (resetCoinEndX > resetCoinStartX + 40f) {
-                coinManager.addCoins(coinGenerator.generate(terrainWorld, resetCoinStartX, resetCoinEndX));
-            }
-            lastGeneratedCoinX = resetCoinEndX;
-
-            driverCrashed = false;
-            crashTimer = 0f;
-            distanceMeters = 0;
-            progressSaveAttempted = false;
-            progressChanged = false;
-            coinsEarnedThisSession = 0;
-            Vector2 resetPos = car.getPosition();
-            gameCamera.update(resetPos.x + 120f, resetPos.y + GameCamera.VERTICAL_OFFSET);
+            resetRun();
         }
 
         environmentRenderer.render();
@@ -352,13 +380,13 @@ public class GamePlayScreen extends ScreenAdapter {
         fuelAndHudRenderer.renderFuelCans(fuelManager);
         car.getRearWheelPosition(rearWheelPos);
         float tireBottomY = rearWheelPos.y - car.getWheelRadiusPixels();
-        boolean isKickingDirt = gasPressed && car.isRearWheelGrounded();
+        boolean isKickingDirt = !isGameOver && rawGas && car.isRearWheelGrounded();
         particleManager.updateTireDirt(rearWheelPos.x, tireBottomY, isKickingDirt);
         batch.setProjectionMatrix(gameCamera.getCamera().combined);
         batch.begin();
         particleManager.updateAndRender(batch, deltaTime);
         batch.end();
-        carRenderer.render(car);
+        carRenderer.render(car, gameOverReason == GameOverReason.DRIVER_DOWN, gameOverElapsed);
 
         if (showDebugPoints) {
             terrainRenderer.renderDebugPoints();
@@ -366,8 +394,85 @@ public class GamePlayScreen extends ScreenAdapter {
         }
 
         coinRenderer.renderHUD(totalCoins);
-        fuelAndHudRenderer.renderHUD(fuelManager, distanceMeters, bestDistanceMeters, driverCrashed);
+        fuelAndHudRenderer.renderHUD(fuelManager, distanceMeters, bestDistanceMeters,
+                gameOverReason == GameOverReason.DRIVER_DOWN);
         dashboardHudRenderer.render(car, fuelManager, distanceMeters, rawGas, rawBrake);
+
+        if (gameOverReason != GameOverReason.NONE) {
+            GameOverAction action = fuelAndHudRenderer.renderGameOverOverlay(
+                    viewport,
+                    gameOverReason,
+                    gameOverElapsed,
+                    distanceMeters,
+                    bestDistanceMeters,
+                    coinsEarnedThisSession,
+                    newBestAchieved);
+            if (action == GameOverAction.RESTART) {
+                resetRun();
+            } else if (action == GameOverAction.GARAGE) {
+                goToGarage();
+            } else if (action == GameOverAction.PROFILES) {
+                goToProfiles();
+            }
+        }
+    }
+
+    private void triggerDriverDown() {
+        if (gameOverReason != GameOverReason.NONE) {
+            return;
+        }
+        gameOverReason = GameOverReason.DRIVER_DOWN;
+        gameOverElapsed = 0f;
+        impactShakeTime = 0.35f;
+        car.getDriverHeadWorldPosition(driverHeadPos);
+        particleManager.spawnCoinBurst(driverHeadPos.x, driverHeadPos.y);
+        saveProgressIfNeeded();
+    }
+
+    private void resetRun() {
+        saveProgressIfNeeded();
+        startingBestDistanceMeters = bestDistanceMeters;
+
+        car.reset(startCarX, terrainWorld);
+        fuelManager.reset(startCarX);
+        obstacleManager.reset(startCarX);
+
+        coinManager.clear();
+        float resetCoinStartX = Math.max(terrainWorld.getStartX() + 180f, startCarX + 80f);
+        float resetCoinEndX = terrainWorld.getEndX() - 40f;
+        if (resetCoinEndX > resetCoinStartX + 40f) {
+            coinManager.addCoins(coinGenerator.generate(terrainWorld, resetCoinStartX, resetCoinEndX));
+        }
+        lastGeneratedCoinX = resetCoinEndX;
+
+        gameOverReason = GameOverReason.NONE;
+        crashTimer = 0f;
+        gameOverElapsed = 0f;
+        impactShakeTime = 0f;
+        distanceMeters = 0;
+        newBestAchieved = false;
+        progressSaveAttempted = false;
+        progressChanged = false;
+        coinsEarnedThisSession = 0;
+
+        Vector2 resetPos = car.getPosition();
+        gameCamera.update(resetPos.x + 120f, resetPos.y + GameCamera.VERTICAL_OFFSET);
+    }
+
+    private void goToGarage() {
+        saveProgressIfNeeded();
+        PlayerProgressData.Progress updated = new PlayerProgressData.Progress(
+                playerProfile.playerId(),
+                playerProfile.username(),
+                totalCoins,
+                bestDistanceMeters,
+                playerProfile.isGuest());
+        game.setVehicleSelectScreen(updated, vehicleCustomization);
+    }
+
+    private void goToProfiles() {
+        saveProgressIfNeeded();
+        game.setProfileScreen();
     }
 
     private void saveProgressIfNeeded() {

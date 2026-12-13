@@ -151,7 +151,7 @@ public class ProfileScreen extends ScreenAdapter {
 
             PlayerProgressData.Progress newProfile = game.getPlayerProgressData().createProfile(name);
             inputUsername.setLength(0);
-            game.startGameplay(newProfile);
+            game.setVehicleSelectScreen(newProfile);
         } catch (Exception e) {
             showError("Error: " + e.getMessage());
         }
@@ -512,9 +512,9 @@ public class ProfileScreen extends ScreenAdapter {
             } else if (createHovered) {
                 attemptCreateProfile();
             } else if (guestHovered) {
-                game.startGameplay(PlayerProgressData.createGuestProfile());
+                game.setVehicleSelectScreen(PlayerProgressData.createGuestProfile());
             } else if (clickedProfile != null) {
-                game.startGameplay(clickedProfile);
+                game.setVehicleSelectScreen(clickedProfile);
             }
         }
     }
