@@ -182,28 +182,41 @@ public class CoinRenderer {
 
         float coinX = 34f;
         float coinY = camera.viewportHeight - 27f;
+        float oldScaleX = font.getData().scaleX;
+        float oldScaleY = font.getData().scaleY;
+        float fontFactor = 15f / Math.max(12f, font.getCapHeight());
+        font.getData().setScale(0.88f * fontFactor);
+        String hudText = "COINS: " + totalCurrency;
+        layout.setText(font, hudText);
+        float textX = coinX + 20f;
+        float pillX = coinX - 17f;
+        float pillY = coinY - 16f;
+        float pillWidth = textX + layout.width + 12f - pillX;
 
+        Gdx.gl.glEnable(GL20.GL_BLEND);
+        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
         shapeRenderer.setProjectionMatrix(hudMatrix);
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+        drawPill(pillX, pillY, pillWidth, 32f);
         drawCoinBase(coinX, coinY, 13f);
         drawCoinRim(coinX, coinY, 13f);
         drawCoinFace(coinX, coinY, 13f, 1);
         drawCoinHighlights(coinX, coinY, 13f);
         shapeRenderer.end();
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
+        drawPillBorder(pillX, pillY, pillWidth, 32f);
+        shapeRenderer.end();
+        Gdx.gl.glDisable(GL20.GL_BLEND);
 
         batch.setProjectionMatrix(hudMatrix);
         batch.setColor(Color.WHITE);
         batch.begin();
-        float oldScaleX = font.getData().scaleX;
-        float oldScaleY = font.getData().scaleY;
-        float fontFactor = 15f / Math.max(12f, font.getCapHeight());
         font.getData().setScale(0.88f * fontFactor);
-        font.setColor(Color.WHITE);
-
-        String hudText = "COINS: " + totalCurrency;
         layout.setText(font, hudText);
-
-        font.draw(batch, layout, coinX + 20f, coinY + layout.height * 0.5f);
+        float textY = coinY + layout.height * 0.5f;
+        font.setColor(Color.WHITE);
+        font.draw(batch, layout, textX, textY);
+        font.setColor(Color.WHITE);
 
         font.getData().setScale(oldScaleX, oldScaleY);
         font.setColor(Color.WHITE);
@@ -310,7 +323,7 @@ public class CoinRenderer {
 
         float baseScale;
         if (text.length() >= 3) {
-            baseScale = (r / 15f) * 0.48f;
+            baseScale = (r / 15f) * 0.60f * 0.80f;
         } else if (text.length() == 2) {
             baseScale = (r / 15f) * 0.60f;
         } else {
@@ -338,5 +351,15 @@ public class CoinRenderer {
 
         font.getData().setScale(oldScaleX, oldScaleY);
         font.setColor(Color.WHITE);
+    }
+
+    private void drawPill(float x, float y, float width, float height) {
+        shapeRenderer.setColor(0f, 0f, 0f, 0.45f);
+        shapeRenderer.rect(x, y, width, height);
+    }
+
+    private void drawPillBorder(float x, float y, float width, float height) {
+        shapeRenderer.setColor(0.65f, 0.72f, 0.82f, 0.35f);
+        shapeRenderer.rect(x, y, width, height);
     }
 }

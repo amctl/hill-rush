@@ -140,35 +140,85 @@ public class FuelAndHudRenderer {
     public void renderHUD(FuelManager fuelManager, int distanceMeters, int bestDistanceMeters, boolean driverCrashed) {
         hudMatrix.setToOrtho2D(0, 0, camera.viewportWidth, camera.viewportHeight);
         float fuelPct = fuelManager.getFuelPercentage();
+        float oldScaleX = font.getData().scaleX;
+        float oldScaleY = font.getData().scaleY;
+        float fontFactor = 15f / Math.max(12f, font.getCapHeight());
+        font.getData().setScale(0.88f * fontFactor);
+
+        String bestText = "BEST: " + bestDistanceMeters + " m";
+        layout.setText(font, bestText);
+        float bestTextWidth = layout.width;
+        String distanceText = distanceMeters + " m";
+        layout.setText(font, distanceText);
+        float distanceTextWidth = layout.width;
+        font.getData().setScale(oldScaleX, oldScaleY);
+        font.setColor(Color.WHITE);
+
+        float pillHeight = 30f;
+        float topCenterY = camera.viewportHeight - 22f;
+        float bestPillWidth = bestTextWidth + 22f;
+        float bestPillX = camera.viewportWidth - bestPillWidth - 14f;
+        float bestPillY = topCenterY - pillHeight * 0.5f;
+        float distancePillWidth = distanceTextWidth + 28f;
+        float distancePillX = (camera.viewportWidth - distancePillWidth) * 0.5f;
+
+        Gdx.gl.glEnable(GL20.GL_BLEND);
+        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+        shapeRenderer.setProjectionMatrix(hudMatrix);
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+        drawPill(bestPillX, bestPillY, bestPillWidth, pillHeight);
+        drawPill(distancePillX, bestPillY, distancePillWidth, pillHeight);
+        shapeRenderer.end();
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
+        drawPillBorder(bestPillX, bestPillY, bestPillWidth, pillHeight);
+        drawPillBorder(distancePillX, bestPillY, distancePillWidth, pillHeight);
+        shapeRenderer.end();
+        Gdx.gl.glDisable(GL20.GL_BLEND);
 
         batch.setProjectionMatrix(hudMatrix);
         batch.setColor(Color.WHITE);
         batch.begin();
 
-        float oldScaleX = font.getData().scaleX;
-        float oldScaleY = font.getData().scaleY;
-
-        float fontFactor = 15f / Math.max(12f, font.getCapHeight());
         font.getData().setScale(0.88f * fontFactor);
         font.setColor(Color.WHITE);
-        String distText = "BEST: " + bestDistanceMeters + " m";
-        layout.setText(font, distText);
-        float distX = camera.viewportWidth - layout.width - 24f;
-        float distY = camera.viewportHeight - 20f;
-        font.draw(batch, layout, distX, distY);
+        drawHudText(bestText, bestPillX + 11f, topCenterY);
+        drawHudText(distanceText,
+                distancePillX + 14f, topCenterY);
 
         if (!driverCrashed && !fuelManager.isOutOfFuel()
-                && fuelPct <= 0.22f && MathUtils.sin(animTime * 10f) > 0f) {
+                && fuelPct <= 0.25f && MathUtils.sin(animTime * 10f) > 0f) {
             font.getData().setScale(0.95f * fontFactor);
             font.setColor(1.0f, 0.28f, 0.22f, 1f);
             String lowText = "LOW FUEL!";
             layout.setText(font, lowText);
-            font.draw(batch, layout, (camera.viewportWidth - layout.width) * 0.5f, 118f);
+            float lowTextX = (camera.viewportWidth - layout.width) * 0.5f;
+            font.setColor(Color.WHITE);
+            font.setColor(1.0f, 0.28f, 0.22f, 1f);
+            font.draw(batch, layout, lowTextX, 118f);
+            font.setColor(Color.WHITE);
         }
 
         font.getData().setScale(oldScaleX, oldScaleY);
         font.setColor(Color.WHITE);
         batch.end();
+    }
+
+    private void drawPill(float x, float y, float width, float height) {
+        shapeRenderer.setColor(0f, 0f, 0f, 0.45f);
+        shapeRenderer.rect(x, y, width, height);
+    }
+
+    private void drawPillBorder(float x, float y, float width, float height) {
+        shapeRenderer.setColor(0.65f, 0.72f, 0.82f, 0.35f);
+        shapeRenderer.rect(x, y, width, height);
+    }
+
+    private void drawHudText(String text, float x, float centerY) {
+        layout.setText(font, text);
+        float y = centerY + layout.height * 0.5f;
+        font.setColor(Color.WHITE);
+        font.draw(batch, layout, x, y);
+        font.setColor(Color.WHITE);
     }
 
     /**

@@ -13,6 +13,7 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector3;
+import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import com.pihu.hillclimb.GameConfig;
@@ -36,6 +37,7 @@ public class VehicleSelectScreen extends ScreenAdapter {
     private static final Color PREVIEW_SKY = new Color(0.24f, 0.44f, 0.64f, 1f);
     private static final Color PREVIEW_GRASS = new Color(0.29f, 0.56f, 0.20f, 1f);
     private static final Color PREVIEW_SOIL = new Color(0.45f, 0.30f, 0.19f, 1f);
+    private static final String[] STAT_LABELS = { "SPEED", "TORQUE", "GRIP", "STUNT" };
 
     private final HillClimbGame game;
     private final PlayerProgressData.Progress playerProfile;
@@ -112,10 +114,10 @@ public class VehicleSelectScreen extends ScreenAdapter {
             vehicleTabs[i] = new Rectangle(tabStartX + i * (tabW + tabGap), 344f, tabW, 34f);
         }
 
-        buildSwatchRow(paintSwatches, 478f, 322f, 27f, 22f, 8f);
-        buildSwatchRow(trimSwatches, 478f, 278f, 32f, 20f, 10f);
-        buildSwatchRow(rimSwatches, 478f, 234f, 36f, 20f, 12f);
-        buildSwatchRow(helmetSwatches, 478f, 190f, 32f, 20f, 10f);
+        buildSwatchRow(paintSwatches, 478f, 308f, 27f, 16f, 8f);
+        buildSwatchRow(trimSwatches, 478f, 266f, 32f, 16f, 10f);
+        buildSwatchRow(rimSwatches, 478f, 224f, 36f, 16f, 12f);
+        buildSwatchRow(helmetSwatches, 478f, 182f, 32f, 16f, 10f);
 
         TuningSetup[] setups = TuningSetup.values();
         float tuneStartX = 478f;
@@ -126,9 +128,9 @@ public class VehicleSelectScreen extends ScreenAdapter {
             int row = i / 2;
             tuningBtns[i] = new Rectangle(
                     tuneStartX + col * (tuneW + tuneGapX),
-                    140f - row * 30f,
+                    123f - row * 25f,
                     tuneW,
-                    24f);
+                    20f);
         }
     }
 
@@ -146,6 +148,19 @@ public class VehicleSelectScreen extends ScreenAdapter {
     @Override
     public void render(float delta) {
         animTime += delta;
+        float originalScaleX = font.getData().scaleX;
+        float originalScaleY = font.getData().scaleY;
+        float fontFactor = 15f / Math.max(12f, font.getCapHeight());
+        font.getData().setScale(0.84f * fontFactor);
+        float maxStatLabelWidth = 0f;
+        for (String label : STAT_LABELS) {
+            glyphLayout.setText(font, label);
+            maxStatLabelWidth = Math.max(maxStatLabelWidth, glyphLayout.width);
+        }
+        float barStartX = 39f + maxStatLabelWidth + 14f;
+        float barWidth = Math.min(200f, 320f - barStartX);
+        font.getData().setScale(originalScaleX, originalScaleY);
+        font.setColor(Color.WHITE);
 
         if (Gdx.input.isKeyJustPressed(Input.Keys.F11)) {
             if (Gdx.graphics.isFullscreen()) {
@@ -234,10 +249,10 @@ public class VehicleSelectScreen extends ScreenAdapter {
         // Stats Card (x=25, y=22, w=420, h=122)
         shapeRenderer.setColor(CARD_BG);
         shapeRenderer.rect(25f, 22f, 420f, 122f);
-        drawStatBarFilled(118f, 114f, 200f, 10f, customization.getSpeedRating(), new Color(0.25f, 0.82f, 0.96f, 1f));
-        drawStatBarFilled(118f, 90f, 200f, 10f, customization.getTorqueRating(), GameConfig.COLOR_ACCENT);
-        drawStatBarFilled(118f, 66f, 200f, 10f, customization.getGripRating(), new Color(0.32f, 0.86f, 0.42f, 1f));
-        drawStatBarFilled(118f, 42f, 200f, 10f, customization.getStuntRating(), new Color(0.95f, 0.44f, 0.36f, 1f));
+        drawStatBarFilled(barStartX, 114f, barWidth, 10f, customization.getSpeedRating(), new Color(0.25f, 0.82f, 0.96f, 1f));
+        drawStatBarFilled(barStartX, 90f, barWidth, 10f, customization.getTorqueRating(), GameConfig.COLOR_ACCENT);
+        drawStatBarFilled(barStartX, 66f, barWidth, 10f, customization.getGripRating(), new Color(0.32f, 0.86f, 0.42f, 1f));
+        drawStatBarFilled(barStartX, 42f, barWidth, 10f, customization.getStuntRating(), new Color(0.95f, 0.44f, 0.36f, 1f));
 
         // Right Panel: Customization Card (x=462, y=78, w=313, h=300)
         shapeRenderer.setColor(CARD_BG);
@@ -338,7 +353,6 @@ public class VehicleSelectScreen extends ScreenAdapter {
         // 4. Typography
         batch.setProjectionMatrix(viewport.getCamera().combined);
         batch.begin();
-        float fontFactor = 15f / Math.max(12f, font.getCapHeight());
 
         // Header
         font.getData().setScale(1.1f * fontFactor);
@@ -357,7 +371,18 @@ public class VehicleSelectScreen extends ScreenAdapter {
         font.draw(batch, driverInfo, GameConfig.VIRTUAL_WIDTH - glyphLayout.width - 25f, 422f);
 
         // Vehicle Tabs
-        font.getData().setScale(0.92f * fontFactor);
+        float tabScale = 0.92f * fontFactor;
+        font.getData().setScale(tabScale);
+        float widestTabLabel = 0f;
+        for (VehicleType vehicleType : types) {
+            glyphLayout.setText(font, vehicleType.displayName);
+            widestTabLabel = Math.max(widestTabLabel, glyphLayout.width);
+        }
+        float maxTabTextWidth = vehicleTabs[0].width - 24f;
+        if (widestTabLabel > maxTabTextWidth) {
+            tabScale *= maxTabTextWidth / widestTabLabel;
+        }
+        font.getData().setScale(tabScale);
         for (int i = 0; i < types.length; i++) {
             boolean selected = types[i] == type;
             font.setColor(selected ? GameConfig.COLOR_ACCENT : GameConfig.COLOR_TEXT_PRIMARY);
@@ -374,8 +399,7 @@ public class VehicleSelectScreen extends ScreenAdapter {
         // Tagline inside preview footer
         font.getData().setScale(0.82f * fontFactor);
         font.setColor(GameConfig.COLOR_TEXT_PRIMARY);
-        glyphLayout.setText(font, type.tagline);
-        font.draw(batch, type.tagline, 35f, 174f);
+        font.draw(batch, type.tagline, 37f, 182f, 396f, Align.left, true);
 
         // Stats Panel Labels
         font.getData().setScale(0.95f * fontFactor);
@@ -396,22 +420,29 @@ public class VehicleSelectScreen extends ScreenAdapter {
         font.draw(batch, driveMode, 336f, 122f);
         font.draw(batch, String.format("FUEL: %.0f%%", type.fuelDrainMultiplier * 100f), 336f, 98f);
         font.draw(batch, String.format("TIRE: %.0fcm", type.wheelRadiusMeters * 100f), 336f, 74f);
-        font.draw(batch, "TUNE: " + customization.getTuningSetup().displayName, 336f, 50f);
+        font.draw(batch, "TUNE: " + customization.getTuningSetup().displayName,
+                336f, 50f, Math.max(0f, resetBtn.x - 16f - 336f), Align.left, true);
 
         // Right Panel: Customization Labels
         font.getData().setScale(0.92f * fontFactor);
         font.setColor(GameConfig.COLOR_ACCENT);
-        font.draw(batch, "CUSTOMIZE LOOK & TUNE", 478f, 370f);
+        float cursorY = 370f;
+        font.draw(batch, "CUSTOMIZE LOOK & TUNE", 478f, cursorY);
 
         font.getData().setScale(0.76f * fontFactor);
         font.setColor(GameConfig.COLOR_TEXT_MUTED);
-        font.draw(batch, "PAINT: " + VehicleCustomization.PAINT_NAMES[customization.getPaintIndex()], 478f, 355f);
-        font.draw(batch, "ACCENT / TRIM", 478f, 310f);
-        font.draw(batch, "WHEEL RIMS", 478f, 266f);
-        font.draw(batch, "DRIVER HELMET", 478f, 222f);
-        font.draw(batch, "HANDLING TUNE", 478f, 178f);
+        cursorY -= 26f;
+        font.draw(batch, "PAINT: " + VehicleCustomization.PAINT_NAMES[customization.getPaintIndex()], 478f, cursorY);
+        cursorY -= 42f;
+        font.draw(batch, "ACCENT / TRIM", 478f, cursorY);
+        cursorY -= 42f;
+        font.draw(batch, "WHEEL RIMS", 478f, cursorY);
+        cursorY -= 42f;
+        font.draw(batch, "DRIVER HELMET", 478f, cursorY);
+        cursorY -= 50f;
+        font.draw(batch, "HANDLING TUNE", 478f, cursorY);
 
-        font.getData().setScale(0.82f * fontFactor);
+        font.getData().setScale(0.74f * fontFactor);
         for (int i = 0; i < setups.length; i++) {
             boolean selected = setups[i] == customization.getTuningSetup();
             font.setColor(selected ? GameConfig.COLOR_ACCENT : GameConfig.COLOR_TEXT_PRIMARY);
@@ -420,7 +451,8 @@ public class VehicleSelectScreen extends ScreenAdapter {
 
         font.getData().setScale(0.74f * fontFactor);
         font.setColor(GameConfig.COLOR_TEXT_PRIMARY);
-        font.draw(batch, customization.getTuningSetup().description, 478f, 97f);
+        font.getData().setScale(0.65f * fontFactor);
+        font.draw(batch, customization.getTuningSetup().description, 478f, 84f);
 
         // Action buttons text
         font.getData().setScale(0.95f * fontFactor);
@@ -431,7 +463,7 @@ public class VehicleSelectScreen extends ScreenAdapter {
         font.setColor(raceHovered ? Color.WHITE : GameConfig.COLOR_ACCENT);
         drawCentered("START RACE >>", raceBtn);
 
-        font.getData().setScale(1.0f);
+        font.getData().setScale(originalScaleX, originalScaleY);
         font.setColor(Color.WHITE);
         batch.end();
 

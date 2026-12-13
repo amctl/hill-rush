@@ -9,12 +9,16 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.pihu.hillclimb.car.VehicleCustomization;
 import com.pihu.hillclimb.car.VehicleStorage;
+import com.pihu.hillclimb.data.CsvRunStore;
+import com.pihu.hillclimb.data.JdbcRunStore;
+import com.pihu.hillclimb.data.RunService;
 import com.pihu.hillclimb.database.PlayerProgressData;
 import com.pihu.hillclimb.rendering.ScenicBackdropRenderer;
 import com.pihu.hillclimb.screens.GamePlayScreen;
 import com.pihu.hillclimb.screens.MainMenuScreen;
 import com.pihu.hillclimb.screens.ProfileScreen;
 import com.pihu.hillclimb.screens.SplashScreen;
+import com.pihu.hillclimb.screens.StageSelectScreen;
 import com.pihu.hillclimb.screens.VehicleSelectScreen;
 
 public class HillClimbGame extends Game {
@@ -23,6 +27,7 @@ public class HillClimbGame extends Game {
     private BitmapFont font;
     private ShapeRenderer shapeRenderer;
     private ScenicBackdropRenderer scenicBackdropRenderer;
+    private RunService runService;
     private final PlayerProgressData playerProgressData = new PlayerProgressData();
 
     @Override
@@ -40,6 +45,9 @@ public class HillClimbGame extends Game {
 
         shapeRenderer = new ShapeRenderer();
         scenicBackdropRenderer = new ScenicBackdropRenderer(shapeRenderer);
+        runService = new RunService(
+                new CsvRunStore(Gdx.files.local("data/runs.csv").file().getAbsolutePath()),
+                new JdbcRunStore());
 
         // Start with the indie team name splash screen
         setSplashScreen();
@@ -72,7 +80,7 @@ public class HillClimbGame extends Game {
     }
 
     public void startGameplay(PlayerProgressData.Progress profile, VehicleCustomization customization) {
-        setScreen(new GamePlayScreen(this, profile, customization));
+        setScreen(new StageSelectScreen(this, profile, customization));
     }
 
     public SpriteBatch getBatch() {
@@ -95,9 +103,14 @@ public class HillClimbGame extends Game {
         return playerProgressData;
     }
 
+    public RunService getRunService() {
+        return runService;
+    }
+
     @Override
     public void dispose() {
         super.dispose();
+        if (runService != null) runService.shutdown();
         if (scenicBackdropRenderer != null) scenicBackdropRenderer.dispose();
         if (batch != null) batch.dispose();
         if (font != null) font.dispose();

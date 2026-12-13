@@ -5,7 +5,7 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 
-public class EnvironmentRenderer {
+public class EnvironmentRenderer implements BackgroundRenderer {
 
         private final ShapeRenderer shapeRenderer;
         private final OrthographicCamera camera;

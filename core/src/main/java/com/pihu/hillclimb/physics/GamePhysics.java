@@ -26,6 +26,12 @@ public final class GamePhysics {
         world.setContinuousPhysics(true);
     }
 
+    public GamePhysics(float gravity) {
+        Box2D.init();
+        world = new World(new Vector2(0f, gravity), true);
+        world.setContinuousPhysics(true);
+    }
+
     public World getWorld() {
         return world;
     }

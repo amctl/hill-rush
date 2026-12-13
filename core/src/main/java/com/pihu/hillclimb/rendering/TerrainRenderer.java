@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Vector2;
+import com.pihu.hillclimb.stage.TerrainPalette;
 
 public class TerrainRenderer {
 
@@ -35,6 +36,19 @@ public class TerrainRenderer {
                 this.world = world;
                 this.shapeRenderer = shapeRenderer;
                 this.camera = camera;
+        }
+
+        public TerrainRenderer(
+                        TerrainWorld world,
+                        ShapeRenderer shapeRenderer,
+                        OrthographicCamera camera,
+                        TerrainPalette palette) {
+                this(world, shapeRenderer, camera);
+                if (palette != null) {
+                        groundColor.set(palette.ground);
+                        soilColor.set(palette.soil);
+                        surfaceColor.set(palette.surface);
+                }
         }
 
         public void render() {

@@ -1,6 +1,7 @@
 package com.pihu.hillclimb.car;
 
 import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.physics.box2d.Body;
 import com.badlogic.gdx.physics.box2d.BodyDef;
 import com.badlogic.gdx.physics.box2d.CircleShape;
@@ -24,6 +25,9 @@ public final class Car {
     private float currentRpmRatio = 0.12f;
     private final VehicleCustomization customization;
     private final VehicleType vehicleType;
+    private final TerrainWorld terrain;
+    private final float gravityScale;
+    private final float maxAngularVelocity;
     private final Body chassis;
     private final Body frontWheel;
     private final Body rearWheel;
@@ -38,10 +42,25 @@ public final class Car {
     }
 
     public Car(float startX, TerrainWorld terrain, World world, VehicleCustomization customization) {
+        this(startX, terrain, world, customization, -9.8f);
+    }
+
+    public Car(
+            float startX,
+            TerrainWorld terrain,
+            World world,
+            VehicleCustomization customization,
+            float stageGravity) {
         if (!Float.isFinite(startX) || terrain == null || world == null) {
             throw new IllegalArgumentException("Start position, terrain, and Box2D world are required");
         }
+        if (!Float.isFinite(stageGravity)) {
+            throw new IllegalArgumentException("Stage gravity must be finite");
+        }
         this.world = world;
+        this.terrain = terrain;
+        this.gravityScale = Math.abs(stageGravity) / 9.8f;
+        this.maxAngularVelocity = 4f + 1.5f * MathUtils.clamp(gravityScale, 0f, 1f);
         this.customization = customization == null
                 ? new VehicleCustomization(VehicleType.TRAIL_JEEP)
                 : customization.copy();
@@ -106,6 +125,17 @@ public final class Car {
         frontSuspension = attachWheel(world, frontWheel, this.customization.getEffectiveFrontTorque());
     }
 
+    public Car(
+            float startX,
+            TerrainWorld terrain,
+            World world,
+            float tireFriction,
+            float airDamping,
+            float airTorque,
+            boolean allWheelDrive) {
+        this(startX, terrain, world, new VehicleCustomization(VehicleType.TRAIL_JEEP), -9.8f);
+    }
+
     private Body createWheel(World world, float x, float y) {
         BodyDef wheelDef = new BodyDef();
         wheelDef.type = BodyDef.BodyType.DynamicBody;
@@ -137,6 +167,7 @@ public final class Car {
 
     public void update(boolean accelerating, boolean braking) {
         boolean powered = accelerating || braking;
+        boolean grounded = isAnyWheelGrounded();
         float targetSpeed = accelerating
                 ? customization.getEffectiveForwardMotorSpeed()
                 : customization.getEffectiveReverseMotorSpeed();
@@ -149,17 +180,50 @@ public final class Car {
         frontSuspension.setMaxMotorTorque(customization.getEffectiveFrontTorque());
         frontSuspension.setMotorSpeed(targetSpeed);
 
-        // Mid-air pitch control when both wheels leave the ground
-        if (!isAnyWheelGrounded()) {
+        if (grounded) {
+            chassis.setAngularDamping(8f);
+            if (gravityScale < 0.5f) {
+                float gripForce = chassis.getMass() * 9.8f * (0.5f - gravityScale) * 0.35f;
+                chassis.applyForceToCenter(0f, -gripForce, true);
+            }
+            applyGroundDrive(accelerating, braking);
+            if (accelerating) {
+                float wheelieTorque = customization.getEffectiveAirPitchTorque() * 0.06f * gravityScale;
+                chassis.applyTorque(wheelieTorque, true);
+            }
+        } else {
+            chassis.setAngularDamping(powered ? 0.25f : 1.2f);
             float pitchTorque = customization.getEffectiveAirPitchTorque();
             if (accelerating) {
-                chassis.applyTorque(pitchTorque, true); // Pitch nose up (backflip)
+                chassis.applyTorque(pitchTorque, true);
             } else if (braking) {
-                chassis.applyTorque(-pitchTorque, true); // Pitch nose down (frontflip)
+                chassis.applyTorque(-pitchTorque, true);
             }
         }
 
         updateRpm(accelerating, braking);
+    }
+
+    private void applyGroundDrive(boolean accelerating, boolean braking) {
+        if (!accelerating && !braking) {
+            return;
+        }
+        float x = chassis.getPosition().x * GamePhysics.PIXELS_PER_METER;
+        float slope = terrain.getSlopeAt(x);
+        float direction = accelerating ? 1f : -1f;
+        float driveForce = (customization.getEffectiveRearTorque()
+                + customization.getEffectiveFrontTorque()) * 0.12f;
+        tmpLocal.set(1f, slope).nor().scl(direction * driveForce);
+        chassis.applyForceToCenter(tmpLocal, true);
+    }
+
+    public void clampAngularVelocity() {
+        float angularVelocity = chassis.getAngularVelocity();
+        if (angularVelocity > maxAngularVelocity) {
+            chassis.setAngularVelocity(maxAngularVelocity);
+        } else if (angularVelocity < -maxAngularVelocity) {
+            chassis.setAngularVelocity(-maxAngularVelocity);
+        }
     }
 
     /** Gently slows rolling wheels after a crash or out-of-fuel event. */
@@ -174,6 +238,10 @@ public final class Car {
 
     public boolean isRearWheelGrounded() {
         return isWheelGrounded(rearWheel);
+    }
+
+    public boolean isFrontWheelGrounded() {
+        return isWheelGrounded(frontWheel);
     }
 
     private boolean isWheelGrounded(Body targetWheel) {
@@ -193,7 +261,10 @@ public final class Car {
                 }
             }
         }
-        return false;
+        float wheelX = targetWheel.getPosition().x * GamePhysics.PIXELS_PER_METER;
+        float wheelBottomY = (targetWheel.getPosition().y - vehicleType.wheelRadiusMeters)
+                * GamePhysics.PIXELS_PER_METER;
+        return wheelBottomY <= terrain.getHeightAt(wheelX) + 6f;
     }
 
     /**
@@ -369,8 +440,16 @@ public final class Car {
         return (float) Math.toDegrees(chassis.getAngle());
     }
 
+    public float getAngularVelocity() {
+        return chassis.getAngularVelocity();
+    }
+
     public float getSpeed() {
         return chassis.getLinearVelocity().x * GamePhysics.PIXELS_PER_METER;
+    }
+
+    public float getVerticalSpeed() {
+        return chassis.getLinearVelocity().y;
     }
 
     public float getWheelRadiusPixels() {

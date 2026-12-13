@@ -88,6 +88,7 @@ public class ProfileScreen extends ScreenAdapter {
         } else {
             profiles = new ArrayList<>();
         }
+        inputActive = isDbConnected;
     }
 
     private void setupInputProcessor() {
@@ -254,7 +255,7 @@ public class ProfileScreen extends ScreenAdapter {
         float guestBtnX = inputX;
         float guestBtnY = 82f;
 
-        boolean inputHovered = mouseX >= inputX && mouseX <= inputX + inputW
+        boolean inputHovered = isDbConnected && mouseX >= inputX && mouseX <= inputX + inputW
                 && mouseY >= inputY && mouseY <= inputY + inputH;
         boolean createHovered = isDbConnected && mouseX >= createBtnX && mouseX <= createBtnX + createBtnW
                 && mouseY >= createBtnY && mouseY <= createBtnY + createBtnH;
@@ -263,7 +264,13 @@ public class ProfileScreen extends ScreenAdapter {
 
         // Draw input box & buttons
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-        shapeRenderer.setColor(inputActive ? new Color(0.09f, 0.12f, 0.17f, 0.95f) : CARD_TRANSLUCENT_BG);
+        if (isDbConnected) {
+            shapeRenderer.setColor(inputActive
+                    ? new Color(0.09f, 0.12f, 0.17f, 0.95f)
+                    : CARD_TRANSLUCENT_BG);
+        } else {
+            shapeRenderer.setColor(0.08f, 0.10f, 0.14f, 0.52f);
+        }
         shapeRenderer.rect(inputX, inputY, inputW, inputH);
 
         shapeRenderer.setColor(createHovered ? GameConfig.COLOR_CARD_BORDER : new Color(0.15f, 0.20f, 0.28f, 0.9f));
@@ -274,7 +281,9 @@ public class ProfileScreen extends ScreenAdapter {
         shapeRenderer.end();
 
         shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
-        shapeRenderer.setColor(inputActive ? GameConfig.COLOR_ACCENT : GameConfig.COLOR_CARD_BORDER);
+        shapeRenderer.setColor(isDbConnected && inputActive
+                ? GameConfig.COLOR_ACCENT
+                : GameConfig.COLOR_CARD_BORDER);
         shapeRenderer.rect(inputX, inputY, inputW, inputH);
 
         shapeRenderer.setColor(createHovered ? GameConfig.COLOR_ACCENT : GameConfig.COLOR_CARD_BORDER);
@@ -340,6 +349,8 @@ public class ProfileScreen extends ScreenAdapter {
         // ==========================================
         batch.setProjectionMatrix(viewport.getCamera().combined);
         batch.begin();
+        float oldScaleX = font.getData().scaleX;
+        float oldScaleY = font.getData().scaleY;
 
         float fontFactor = 15f / Math.max(12f, font.getCapHeight());
 
@@ -379,8 +390,11 @@ public class ProfileScreen extends ScreenAdapter {
         font.draw(batch, "Create a profile to save records:", leftColX + 22f, marginY + panelHeight - 48f);
 
         // Input text / placeholder
-        font.getData().setScale(1.05f * fontFactor);
-        if (inputUsername.length() == 0) {
+        font.getData().setScale((isDbConnected ? 1.05f : 0.78f) * fontFactor);
+        if (!isDbConnected) {
+            font.setColor(GameConfig.COLOR_TEXT_MUTED);
+            font.draw(batch, "OFFLINE MODE - GUEST PLAY ONLY", inputX + 12f, inputY + 26f);
+        } else if (inputUsername.length() == 0) {
             font.setColor(GameConfig.COLOR_TEXT_MUTED);
             font.draw(batch, "Enter driver name...", inputX + 12f, inputY + 26f);
         } else {
@@ -497,7 +511,7 @@ public class ProfileScreen extends ScreenAdapter {
                     125f);
         }
 
-        font.getData().setScale(1.0f);
+        font.getData().setScale(oldScaleX, oldScaleY);
         font.setColor(Color.WHITE);
         batch.end();
 
@@ -507,7 +521,7 @@ public class ProfileScreen extends ScreenAdapter {
         if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
             if (backHovered) {
                 game.setMainMenuScreen();
-            } else if (inputHovered) {
+            } else if (inputHovered && isDbConnected) {
                 inputActive = true;
             } else if (createHovered) {
                 attemptCreateProfile();
