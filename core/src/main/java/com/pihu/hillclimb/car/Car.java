@@ -18,7 +18,8 @@ public final class Car {
     private static final float WHEEL_RADIUS = 0.44f;
     private static final float WHEEL_OFFSET_X = 0.72f;
     private static final float CHASSIS_HALF_WIDTH = 1.05f;
-    private static final float MOTOR_TORQUE = 18f;
+    private static final float REAR_MOTOR_TORQUE = 18f;
+    private static final float FRONT_MOTOR_TORQUE = 5f;
     // Box2D defines positive wheel rotation opposite the ground's forward
     // rolling direction for this body ordering.
     private static final float FORWARD_MOTOR_SPEED = -24f;
@@ -57,15 +58,15 @@ public final class Car {
         chassisShape.setAsBox(CHASSIS_HALF_WIDTH, 0.34f);
         FixtureDef chassisFixture = new FixtureDef();
         chassisFixture.shape = chassisShape;
-        chassisFixture.density = 1.2f;
+        chassisFixture.density = 1.9f;
         chassisFixture.friction = 0.35f;
         chassis.createFixture(chassisFixture);
         chassisShape.dispose();
 
         rearWheel = createWheel(world, startXInMeters - WHEEL_OFFSET_X, wheelY);
         frontWheel = createWheel(world, startXInMeters + WHEEL_OFFSET_X, wheelY);
-        rearSuspension = attachWheel(world, rearWheel);
-        frontSuspension = attachWheel(world, frontWheel);
+        rearSuspension = attachWheel(world, rearWheel, REAR_MOTOR_TORQUE);
+        frontSuspension = attachWheel(world, frontWheel, FRONT_MOTOR_TORQUE);
     }
 
     private Body createWheel(World world, float x, float y) {
@@ -79,30 +80,32 @@ public final class Car {
         shape.setRadius(WHEEL_RADIUS);
         FixtureDef fixture = new FixtureDef();
         fixture.shape = shape;
-        fixture.density = 1.5f;
-        fixture.friction = 1.6f;
-        fixture.restitution = 0f;
+        fixture.density = 1.6f;
+        fixture.friction = 1.8f;
+        fixture.restitution = 0.5f;
         wheel.createFixture(fixture);
         shape.dispose();
         return wheel;
     }
 
-    private WheelJoint attachWheel(World world, Body wheel) {
+    private WheelJoint attachWheel(World world, Body wheel, float motorTorque) {
         WheelJointDef jointDef = new WheelJointDef();
         jointDef.initialize(chassis, wheel, wheel.getPosition(), new Vector2(0f, -1f));
         jointDef.frequencyHz = 3.5f;
         jointDef.dampingRatio = 0.72f;
         jointDef.enableMotor = false;
-        jointDef.maxMotorTorque = MOTOR_TORQUE;
+        jointDef.maxMotorTorque = motorTorque;
         return (WheelJoint) world.createJoint(jointDef);
     }
 
     public void update(boolean accelerating, boolean braking) {
         boolean powered = accelerating || braking;
         rearSuspension.enableMotor(powered);
-        rearSuspension.setMaxMotorTorque(MOTOR_TORQUE);
+        rearSuspension.setMaxMotorTorque(REAR_MOTOR_TORQUE);
         rearSuspension.setMotorSpeed(accelerating ? FORWARD_MOTOR_SPEED : REVERSE_MOTOR_SPEED);
-        frontSuspension.enableMotor(false);
+        frontSuspension.enableMotor(powered);
+        frontSuspension.setMaxMotorTorque(FRONT_MOTOR_TORQUE);
+        frontSuspension.setMotorSpeed(accelerating ? FORWARD_MOTOR_SPEED : REVERSE_MOTOR_SPEED);
 
         // Mid-air pitch control when both wheels leave the ground
         if (!isAnyWheelGrounded()) {

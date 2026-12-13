@@ -1,3 +1,4 @@
+// $env:MYSQL_PASSWORD = "Password"
 // Non-blocking database manager with editable credentials and instant offline socket probe
 package com.pihu.hillclimb.database;
 

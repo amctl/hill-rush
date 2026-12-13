@@ -24,10 +24,10 @@ public final class ObstacleManager {
     public void update(TerrainWorld terrain, float targetEndX, float cullBeforeX) {
         // 1. Spawn new rocks ahead of the camera
         while (nextSpawnX < targetEndX) {
-            float radius = MathUtils.random(14f, 18f);
+            float radius = MathUtils.random(13f, 26f);
             float groundY = terrain.getHeightAt(nextSpawnX);
-            // Embed the bottom 35% of the rock into the dirt so it looks natural
-            float rockY = groundY + (radius * 0.65f);
+            // Center the rock at ground level
+            float rockY = groundY;
 
             Body body = createRockBody(nextSpawnX, rockY, radius);
             obstacles.add(new Obstacle(nextSpawnX, rockY, radius, body));
@@ -60,8 +60,8 @@ public final class ObstacleManager {
 
         FixtureDef fixture = new FixtureDef();
         fixture.shape = shape;
-        fixture.friction = 0.75f; // Grippy enough to climb slowly, rough enough to jolt
-        fixture.restitution = 0.15f; // Slight bounce when hit at high speed
+        fixture.friction = 1.75f; // Grippy enough to climb slowly, rough enough to jolt
+        fixture.restitution = 0.10f; // Slight bounce when hit at high speed
         body.createFixture(fixture);
         shape.dispose();
 
