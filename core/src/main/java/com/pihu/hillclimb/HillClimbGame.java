@@ -14,7 +14,6 @@ import com.pihu.hillclimb.data.JdbcRunStore;
 import com.pihu.hillclimb.data.RunService;
 import com.pihu.hillclimb.database.PlayerProgressData;
 import com.pihu.hillclimb.rendering.ScenicBackdropRenderer;
-import com.pihu.hillclimb.screens.GamePlayScreen;
 import com.pihu.hillclimb.screens.MainMenuScreen;
 import com.pihu.hillclimb.screens.ProfileScreen;
 import com.pihu.hillclimb.screens.SplashScreen;
