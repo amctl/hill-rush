@@ -249,7 +249,10 @@ public class GamePlayScreen extends ScreenAdapter {
         startCarX = startCarPos.x;
         fuelManager = new FuelManager(startCarX);
         fuelManager.spawnAheadIfNeeded(terrainWorld, terrainWorld.getEndX() - 40f);
-        obstacleManager = new ObstacleManager(physics.getWorld(), startCarX);
+        obstacleManager = new ObstacleManager(
+                physics.getWorld(),
+                startCarX,
+                vehicleCustomization.getTuningSetup());
         obstacleRenderer = new ObstacleRenderer(shapeRenderer, gameCamera.getCamera());
         fuelAndHudRenderer = new FuelAndHudRenderer(shapeRenderer, gameCamera.getCamera(), batch, font);
         dashboardHudRenderer = new DashboardHudRenderer(shapeRenderer, batch, font);

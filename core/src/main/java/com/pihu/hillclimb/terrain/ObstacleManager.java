@@ -7,6 +7,7 @@ import com.badlogic.gdx.physics.box2d.CircleShape;
 import com.badlogic.gdx.physics.box2d.FixtureDef;
 import com.badlogic.gdx.physics.box2d.World;
 import com.badlogic.gdx.utils.Array;
+import com.pihu.hillclimb.car.TuningSetup;
 import com.pihu.hillclimb.physics.GamePhysics;
 
 /** Spawns, manages, and cleans up physical rock obstacles along the terrain. */
@@ -14,9 +15,15 @@ public final class ObstacleManager {
     private final Array<Obstacle> obstacles = new Array<>();
     private final World world;
     private float nextSpawnX;
+    private final TuningSetup tuningSetup;
 
     public ObstacleManager(World world, float startX) {
+        this(world, startX, TuningSetup.BALANCED);
+    }
+
+    public ObstacleManager(World world, float startX, TuningSetup tuningSetup) {
         this.world = world;
+        this.tuningSetup = tuningSetup == null ? TuningSetup.BALANCED : tuningSetup;
         // Give the player a 650px safe runway at the start
         this.nextSpawnX = startX + 1100f;
     }
@@ -24,7 +31,9 @@ public final class ObstacleManager {
     public void update(TerrainWorld terrain, float targetEndX, float cullBeforeX) {
         // 1. Spawn new rocks ahead of the camera
         while (nextSpawnX < targetEndX) {
-            float radius = MathUtils.random(13f, 26f);
+            float radius = MathUtils.random(
+                    tuningSetup.minRockRadiusPixels,
+                    tuningSetup.maxRockRadiusPixels);
             float groundY = terrain.getHeightAt(nextSpawnX);
             // Center the rock at ground level
             float rockY = groundY;
